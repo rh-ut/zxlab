@@ -1,0 +1,9 @@
+{
+  "name": "zxlab-tools",
+  "private": true,
+  "type": "module",
+  "description": "Screenshot-Werkzeug fuer den Emulator (tools/shot.mjs)",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

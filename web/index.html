@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zxlab · ZX Spectrum</title>
+<script src="jsspeccy/jsspeccy.js"></script>
+<style>
+  :root {
+    --bg: #17171a; --panel: #212126; --line: #34343c; --text: #e8e6df; --dim: #9a978d;
+    --red: #d7262b; --yellow: #e8c81a; --green: #1fa64a; --cyan: #1aa7c9; --error: #ff8a80;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; padding: 0 20px; height: 52px;
+    background: #000; overflow: hidden; position: relative;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; font-weight: 700; }
+  header .sub { color: var(--dim); }
+  /* die vier Streifen vom Gehaeuse des 48K */
+  header .stripes {
+    position: absolute; right: 40px; top: -20px; width: 72px; height: 100px;
+    transform: skewX(-28deg);
+    background: linear-gradient(90deg, var(--red) 0 25%, var(--yellow) 25% 50%,
+                                var(--green) 50% 75%, var(--cyan) 75% 100%);
+  }
+  main {
+    display: grid; grid-template-columns: 640px minmax(0, 1fr); gap: 24px;
+    padding: 24px 20px; max-width: 1400px; margin: 0 auto; align-items: start;
+  }
+  @media (max-width: 1040px) { main { grid-template-columns: minmax(0, 1fr); } }
+  #jsspeccy { width: 640px; background: #fff; color: #000; }
+  .hint { color: var(--dim); font-size: 13px; margin: 10px 0 0; max-width: 640px; }
+  kbd {
+    font: inherit; color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; padding: 0 5px; white-space: nowrap;
+  }
+  .bar { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; min-height: 32px; }
+  .bar h2 { margin: 0 auto 0 0; }
+  h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--dim); font-weight: 400;
+  }
+  h2#srcname { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); font-weight: 700; }
+  button, input { font: inherit; }
+  button.small, button.primary {
+    cursor: pointer; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); padding: 4px 12px; white-space: nowrap;
+  }
+  button.small:hover { border-color: var(--dim); }
+  button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; padding: 5px 16px; }
+  button.primary:hover { filter: brightness(1.12); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--cyan); outline-offset: 2px;
+  }
+  #newform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+  #newform label { color: var(--dim); font-size: 13px; }
+  #newname {
+    width: 14ch; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); padding: 4px 8px;
+  }
+  #programs { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 6px; }
+  #programs button {
+    width: 100%; text-align: left; color: var(--text); cursor: pointer;
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line);
+    padding: 7px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px;
+  }
+  #programs button:hover { border-color: var(--dim); }
+  #programs button[aria-current="true"] { border-left-color: var(--yellow); background: #2a2a30; }
+  #programs .name { font-weight: 700; }
+  #programs .lang, #programs .title { color: var(--dim); font-size: 13px; }
+  #programs .title { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #programs a.video { display: inline-block; margin: 2px 0 4px 16px; color: var(--cyan); font-size: 13px; }
+  .empty { color: var(--dim); }
+  #dirty { color: var(--yellow); font-size: 13px; }
+  /* Editor: das Textfeld liegt ueber einer Ebene, die nur die Markierungen zeichnet */
+  #editwrap {
+    position: relative; height: 400px; min-height: 160px; resize: vertical; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--line);
+  }
+  #editwrap.readonly { background: #1c1c20; }
+  #editwrap:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  #marks, textarea#editor {
+    position: absolute; inset: 0; margin: 0; padding: 12px 14px; border: 0;
+    font: 14px/1.5 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+    tab-size: 8; white-space: pre; letter-spacing: 0;
+  }
+  #marks { overflow: hidden; color: transparent; pointer-events: none; }
+  #marks .l { margin: 0 -14px; padding: 0 14px; min-width: max-content; }
+  #marks .l.bad { box-shadow: inset 3px 0 0 var(--red); background: rgba(215, 38, 43, 0.10); }
+  #marks mark { color: transparent; background: rgba(215, 38, 43, 0.45); border-bottom: 2px solid var(--error); }
+  #marks mark.q { color: #fff; background: var(--red); border: 0; font-weight: 700; }
+  #marks mark.blink { animation: zxflash 0.64s steps(1) infinite; }
+  @keyframes zxflash { 50% { background: #fff; color: var(--red); } }
+  @media (prefers-reduced-motion: reduce) { #marks mark.blink { animation: none; outline: 2px solid #fff; } }
+  textarea#editor {
+    display: block; width: 100%; height: 100%; resize: none; color: var(--text);
+    background: transparent; overflow: auto; outline: none;
+  }
+  textarea#editor[readonly] { color: #c9c6bd; }
+  #suggest {
+    position: absolute; z-index: 3; list-style: none; margin: 0; padding: 2px 0; min-width: 9ch;
+    max-height: 190px; overflow-y: auto; background: #101014; border: 1px solid var(--dim);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); font-size: 14px;
+  }
+  #suggest li { padding: 1px 12px; cursor: pointer; white-space: nowrap; border-left: 3px solid transparent; }
+  #suggest li[aria-selected="true"] { background: var(--cyan); color: #000; border-left-color: var(--yellow); }
+  #suggest li:hover { border-left-color: var(--yellow); }
+  #syntax { font-size: 13px; margin: 8px 0 0; min-height: 1.5em; color: var(--dim); }
+  #syntax.ok { color: #6fd08c; }
+  #syntax.pending { color: var(--yellow); }
+  #syntax.error { color: var(--error); }
+  #status { color: var(--dim); font-size: 13px; margin: 2px 0 0; min-height: 1.5em; }
+  #status.error { color: var(--error); }
+  pre#log {
+    margin: 8px 0 0; padding: 10px 14px; background: #2b1a1a; color: var(--error);
+    border-left: 4px solid var(--red); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  label.opt { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>zxlab</h1>
+  <span class="sub">ZX Spectrum 48K</span>
+  <span class="stripes" aria-hidden="true"></span>
+</header>
+<main>
+  <section>
+    <div id="jsspeccy"></div>
+    <p class="hint">
+      Erst ins Bild klicken, dann tippen. <kbd>Shift</kbd> = Caps Shift,
+      <kbd>Strg</kbd> = Symbol Shift, Pfeiltasten und <kbd>Backspace</kbd> funktionieren direkt.
+    </p>
+  </section>
+  <aside>
+    <div class="bar">
+      <h2>Programme</h2>
+      <button type="button" class="small" id="newbtn">+ Neues BASIC-Programm</button>
+    </div>
+    <form id="newform" hidden>
+      <label for="newname">Name</label>
+      <input id="newname" maxlength="10" pattern="[a-z][a-z0-9_]{0,9}" required
+             autocomplete="off" spellcheck="false" placeholder="z. B. spiel1"
+             title="Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe">
+      <button type="submit" class="small">Anlegen</button>
+      <button type="button" class="small" id="newcancel">Abbrechen</button>
+    </form>
+    <ul id="programs"></ul>
+
+    <div class="bar">
+      <h2 id="srcname">Quelltext</h2>
+      <span id="dirty" hidden>ungespeichert</span>
+      <button type="button" class="primary" id="runbtn">▶ Speichern &amp; starten</button>
+    </div>
+    <div id="editwrap">
+      <pre id="marks" aria-hidden="true"></pre>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+                wrap="off" aria-labelledby="srcname" aria-describedby="syntax"
+                aria-autocomplete="list" aria-controls="suggest"></textarea>
+      <ul id="suggest" role="listbox" aria-label="Schlüsselwörter" hidden></ul>
+    </div>
+    <p id="syntax" role="status"></p>
+    <p id="status" role="status"></p>
+    <pre id="log" hidden></pre>
+    <p class="hint" id="edithint"></p>
+    <label class="opt"><input type="checkbox" id="autoreload" checked>
+      Nach einem neuen Build auf dem Server automatisch neu laden</label>
+  </aside>
+</main>
+<script type="module">
+  import { checkLine, checkProgram, completions, upperKeywords } from './basic.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  // ?autostart startet ohne Klick (dann ohne Ton) - fuer automatische Screenshots
+  const autostart = new URLSearchParams(location.search).has('autostart');
+  const NAME_RE = /^[a-z][a-z0-9_]{0,9}$/;
+  const HINT_BASIC = 'Enter übernimmt eine Zeile nur, wenn der Spectrum sie verstehen würde, und sortiert sie ' +
+    'nach ihrer Nummer ein. Beim Tippen erscheinen passende Schlüsselwörter: Tab oder Enter wählt aus, ' +
+    'Strg+Leertaste zeigt alle. Strg+Enter speichert und startet.';
+  const HINT_ASM = 'Assembler-Quellen sind hier nur lesbar. Geändert werden sie auf dem Server.';
+
+  let programs = [];
+  let current = null;       // Name des gewaehlten Programms
+  let currentBuilt = null;  // Build-Zeitstempel der geladenen Kassette
+  let savedText = '';       // Editor-Inhalt, wie er auf dem Server liegt
+  let emu = null;
+  let listKey = '';
+
+  const cur = () => programs.find((p) => p.name === current);
+  const clock = (ms) => new Date(ms).toLocaleTimeString('de-DE');
+  const isDirty = () => { const p = cur(); return !!p && p.editable && $('editor').value !== savedText; };
+  const updateDirty = () => { $('dirty').hidden = !isDirty(); };
+
+  function setStatus(text, isError) {
+    $('status').textContent = text;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  function showLog(text) {
+    $('log').textContent = text || '';
+    $('log').hidden = !text;
+  }
+
+  function bootEmu(url) {
+    emu = JSSpeccy($('jsspeccy'), {
+      zoom: 2, machine: 48, autoStart: autostart, autoLoadTapes: true, openUrl: url,
+    });
+  }
+
+  async function loadManifest() {
+    const r = await fetch('tapes/index.json');
+    if (!r.ok) throw new Error('tapes/index.json: HTTP ' + r.status);
+    return (await r.json()).programs;
+  }
+
+  function renderList() {
+    const key = JSON.stringify([programs, current]);
+    if (key === listKey) return;
+    listKey = key;
+    const ul = $('programs');
+    ul.replaceChildren();
+    if (!programs.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'Noch kein Programm vorhanden.';
+      ul.append(li);
+      return;
+    }
+    for (const p of programs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (p.name === current) b.setAttribute('aria-current', 'true');
+      for (const [cls, text] of [['name', p.name], ['lang', p.lang], ['title', p.title]]) {
+        const s = document.createElement('span');
+        s.className = cls;
+        s.textContent = text;
+        b.append(s);
+      }
+      b.addEventListener('click', () => select(p));
+      const li = document.createElement('li');
+      li.append(b);
+      if (p.video) {            // fertiges Video (tools/film.py), z. B. zum Weitergeben
+        const v = document.createElement('a');
+        v.className = 'video';
+        v.href = 'video/' + p.name + '.mp4';
+        v.textContent = 'Video (MP4)';
+        li.append(v);
+      }
+      ul.append(li);
+    }
+  }
+
+  // Kassette in den Emulator legen; der laedt und startet sie selbst.
+  function loadTape(p) {
+    currentBuilt = p.built;
+    if (!emu) bootEmu('tapes/' + p.tape);
+    else emu.openUrl('tapes/' + p.tape);  // meldet Fehler selbst (alert), liefert nichts zurueck
+  }
+
+  async function loadSource(p) {
+    const r = await fetch('api/source/' + p.file);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    if (current !== p.name) return;  // inzwischen etwas anderes gewaehlt
+    $('editor').value = text;
+    savedText = text;
+    updateDirty();
+    refresh();
+  }
+
+  function select(p, force) {
+    if (!force && p.name !== current && isDirty() &&
+        !confirm('Die Änderungen an ' + cur().file + ' sind nicht gespeichert. Verwerfen?')) return;
+    current = p.name;
+    history.replaceState(null, '', '#' + p.name);
+    $('srcname').textContent = p.file;
+    $('editor').readOnly = !p.editable;
+    $('editwrap').classList.toggle('readonly', !p.editable);
+    $('editor').value = '';
+    savedText = '';
+    updateDirty();
+    refresh();
+    $('runbtn').textContent = p.editable ? '▶ Speichern & starten' : '▶ Neu starten';
+    $('edithint').textContent = p.editable ? HINT_BASIC : HINT_ASM;
+    showLog(null);
+    setStatus(p.tape + ' · gebaut ' + clock(p.built));
+    loadTape(p);
+    renderList();
+    loadSource(p).catch((e) => setStatus('Quelltext nicht ladbar (' + e.message + ')', true));
+  }
+
+  async function putSource(name, text) {
+    const r = await fetch('api/source/' + name + '.bas', {
+      method: 'PUT', headers: {'Content-Type': 'text/plain; charset=utf-8'}, body: text,
+    });
+    try {
+      return await r.json();  // {ok, saved, log}
+    } catch (e) {
+      throw new Error('HTTP ' + r.status);
+    }
+  }
+
+  async function saveAndRun() {
+    const p = cur();
+    if (!p) return;
+    if (!p.editable) {
+      loadTape(p);
+      setStatus('Neu gestartet · ' + clock(Date.now()));
+      return;
+    }
+    const text = $('editor').value;
+    const bad = checkProgram(text).filter((r) => !r.ok);
+    if (bad.length) {
+      showLog(bad.slice(0, 6).map((r) => lineLabel(r) + ': ' + r.message).join('\n') +
+        (bad.length > 6 ? '\n… und ' + (bad.length - 6) + ' weitere' : ''));
+      setStatus('Nicht gespeichert: ' + (bad.length === 1 ? 'eine Zeile versteht' : bad.length + ' Zeilen versteht') +
+        ' der Spectrum so nicht.', true);
+      const at = bad[0].start + Math.min(bad[0].pos, bad[0].text.length);
+      ed.focus();
+      ed.setSelectionRange(at, at);
+      refused = bad[0].index;            // wie bei ENTER: die Stelle blinkt
+      refresh();
+      return;
+    }
+    $('runbtn').disabled = true;
+    try {
+      const res = await putSource(p.name, text);
+      if (res.saved) { savedText = text; updateDirty(); }
+      if (!res.ok) {
+        showLog(res.log || 'Unbekannter Fehler.');
+        setStatus(res.saved ? 'Gespeichert, aber nicht gestartet. Es läuft noch die letzte Fassung.'
+                            : 'Nicht gespeichert.', true);
+        return;
+      }
+      showLog(null);
+      programs = await loadManifest();
+      const fresh = cur();
+      if (fresh) loadTape(fresh);
+      renderList();
+      setStatus('Gespeichert und gestartet · ' + clock(Date.now()));
+    } catch (e) {
+      setStatus('Speichern fehlgeschlagen (' + e.message + ')', true);
+    } finally {
+      $('runbtn').disabled = false;
+    }
+  }
+
+  async function createProgram(name) {
+    if (!NAME_RE.test(name)) {
+      setStatus('Name: Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe.', true);
+      return;
+    }
+    if (programs.some((p) => p.name === name)) {
+      setStatus('Ein Programm namens ' + name + ' gibt es schon.', true);
+      return;
+    }
+    if (isDirty() && !confirm('Die Änderungen an ' + cur().file + ' sind nicht gespeichert. Verwerfen?')) return;
+    try {
+      const res = await putSource(name, '10 REM ' + name + '\n20 PRINT "Hallo Spectrum"\n');
+      if (!res.ok) {
+        showLog(res.log || 'Unbekannter Fehler.');
+        setStatus('Anlegen fehlgeschlagen.', true);
+        return;
+      }
+      programs = await loadManifest();
+      const p = programs.find((x) => x.name === name);
+      if (!p) throw new Error('fehlt in der Programmliste');
+      $('newform').hidden = true;
+      $('newname').value = '';
+      select(p, true);
+      $('editor').focus();
+    } catch (e) {
+      setStatus('Anlegen fehlgeschlagen (' + e.message + ')', true);
+    }
+  }
+
+  // Alle zwei Sekunden: hat sich auf dem Server etwas getan?
+  async function poll() {
+    try {
+      programs = await loadManifest();
+    } catch (e) {
+      return;  // Server kurz weg: beim naechsten Mal wieder
+    }
+    const p = cur();
+    if (p && p.built !== currentBuilt && $('autoreload').checked) {
+      loadTape(p);
+      if (isDirty()) {
+        setStatus(p.file + ' wurde auf dem Server geändert. Dein Text hier ist noch der alte.', true);
+      } else {
+        setStatus('Neuer Build geladen · ' + clock(p.built));
+        loadSource(p).catch(() => {});
+      }
+    }
+    renderList();
+  }
+
+  async function init() {
+    try {
+      programs = await loadManifest();
+    } catch (e) {
+      setStatus('Programmliste nicht erreichbar (' + e.message + ')', true);
+    }
+    const wanted = decodeURIComponent(location.hash.slice(1));
+    const p = programs.find((x) => x.name === wanted) || programs[0];
+    if (p) select(p, true);
+    else { bootEmu(undefined); renderList(); }
+    setInterval(poll, 2000);
+  }
+
+  // ------------------------------------------------------------ Editor
+  // Wie auf dem Spectrum: eine Zeile wird erst mit ENTER uebernommen, und nur,
+  // wenn ihre Syntax stimmt. Die Pruefung selbst steckt in basic.mjs.
+  const ed = $('editor');
+  const marks = $('marks');
+  let results = [];        // Urteil je Textzeile (checkProgram)
+  let refused = -1;        // Textzeile, bei der ENTER abgelehnt wurde (blinkt bis zur naechsten Eingabe)
+  let sugg = null;         // offene Vorschlagsliste: {start, end, words, required, index, lineStart}
+  let suggMuted = false;   // mit Esc geschlossen: bis zur naechsten Eingabe keine Liste
+  let suggForced = false;  // mit Strg+Leertaste geoeffnet: auch ohne getippte Buchstaben
+
+  const editable = () => { const p = cur(); return !!p && p.editable; };
+  const lineLabel = (r) => (r.number != null ? 'Zeile ' + r.number : 'Textzeile ' + (r.index + 1));
+  const escapeHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function lineBounds(text, offset) {
+    const start = text.lastIndexOf('\n', offset - 1) + 1;
+    let end = text.indexOf('\n', offset);
+    if (end < 0) end = text.length;
+    return [start, end];
+  }
+  const currentResult = () => {
+    const [start] = lineBounds(ed.value, ed.selectionStart);
+    return results.find((r) => r.start === start) || null;
+  };
+  // Ein Fehler, an dem gerade noch getippt wird, ist noch keiner.
+  const pending = (r) => r.index !== refused && r === currentResult() && r.end >= ed.selectionStart - r.start;
+
+  // Ersetzt Text so, dass Strg+Z weiter funktioniert.
+  function replaceRange(from, to, text) {
+    ed.focus();
+    ed.setSelectionRange(from, to);
+    const done = text === '' ? (from === to || document.execCommand('delete'))
+      : document.execCommand('insertText', false, text);
+    if (!done) {
+      ed.setRangeText(text, from, to, 'end');
+      onEdit();
+    }
+  }
+
+  function renderMarks() {
+    const out = [];
+    const cur_ = currentResult();
+    for (const r of results) {
+      const t = r.text;
+      const mark = !r.ok && !pending(r) ? r : null;
+      const anchor = sugg && r === cur_ ? sugg.start : -1;
+      const cuts = new Set([0, t.length]);
+      let from = -1, to = -1;
+      if (mark && mark.pos < t.length) {
+        from = mark.pos;
+        to = Math.min(Math.max(mark.end, mark.pos + 1), t.length);
+        cuts.add(from); cuts.add(to);
+      }
+      if (anchor >= 0) cuts.add(Math.min(anchor, t.length));
+      const points = [...cuts].sort((a, b) => a - b);
+      const blink = r.index === refused ? ' blink' : '';
+      let html = '';
+      for (let k = 0; k < points.length; k++) {
+        const a = points[k], b = k + 1 < points.length ? points[k + 1] : a;
+        if (a === anchor) html += '<span id="anchor"></span>';
+        if (b <= a) continue;
+        const piece = escapeHtml(t.slice(a, b));
+        html += a >= from && b <= to ? '<mark class="err' + blink + '">' + piece + '</mark>' : piece;
+      }
+      if (mark && mark.pos >= t.length) html += '<mark class="q' + blink + '">?</mark>';
+      out.push('<div class="l' + (mark ? ' bad' : '') + '">' + html + '\n</div>');
+    }
+    marks.innerHTML = out.join('');
+    marks.scrollTop = ed.scrollTop;
+    marks.scrollLeft = ed.scrollLeft;
+  }
+
+  function renderSyntax() {
+    const el = $('syntax');
+    let text = '', cls = '';
+    if (editable()) {
+      const r = currentResult();
+      if (r && !r.ok) {
+        if (r.index === refused) { text = 'Nicht übernommen. ' + r.message; cls = 'error'; }
+        else if (pending(r)) { text = r.message; cls = 'pending'; }
+        else { text = lineLabel(r) + ': ' + r.message; cls = 'error'; }
+      } else if (r && !r.blank) { text = 'Zeile ' + r.number + ' ist gültig.'; cls = 'ok'; }
+      const others = results.filter((x) => !x.ok && x !== r);
+      if (others.length) {
+        text += (text ? '  ·  ' : '') + 'Fehler in ' + others.slice(0, 5).map(lineLabel).join(', ') +
+          (others.length > 5 ? ' …' : '');
+        if (!cls || cls === 'ok') cls = 'error';
+      }
+    }
+    el.textContent = text;
+    el.className = cls;
+  }
+
+  function computeSuggest() {
+    if (!editable() || suggMuted || ed.selectionStart !== ed.selectionEnd) return null;
+    const text = ed.value, caret = ed.selectionStart;
+    const [ls, le] = lineBounds(text, caret);
+    const c = completions(text.slice(ls, le), caret - ls, suggForced);
+    if (!c) return null;
+    const same = sugg && sugg.lineStart === ls && sugg.start === c.start && sugg.words.join() === c.words.join();
+    return { ...c, lineStart: ls, index: same ? sugg.index : (c.required ? 0 : -1) };
+  }
+
+  function placeSuggest() {
+    const box = $('suggest');
+    const anchor = document.getElementById('anchor');
+    if (!sugg || !anchor) {
+      box.hidden = true;
+      ed.removeAttribute('aria-activedescendant');
+      return;
+    }
+    box.replaceChildren(...sugg.words.map((w, k) => {
+      const li = document.createElement('li');
+      li.id = 'sugg-' + k;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', k === sugg.index ? 'true' : 'false');
+      li.textContent = w;
+      li.addEventListener('mousedown', (ev) => { ev.preventDefault(); acceptSuggest(k); });
+      return li;
+    }));
+    box.hidden = false;
+    const lineHeight = parseFloat(getComputedStyle(ed).lineHeight);
+    const wrap = $('editwrap');
+    const left = anchor.offsetLeft - ed.scrollLeft;
+    let top = anchor.offsetTop - ed.scrollTop + lineHeight + 2;
+    if (top + box.offsetHeight > wrap.clientHeight && anchor.offsetTop - ed.scrollTop > box.offsetHeight) {
+      top = anchor.offsetTop - ed.scrollTop - box.offsetHeight - 2;   // kein Platz darunter: darueber
+    }
+    box.style.left = Math.max(0, Math.min(left, wrap.clientWidth - box.offsetWidth)) + 'px';
+    box.style.top = top + 'px';
+    if (sugg.index >= 0) {
+      ed.setAttribute('aria-activedescendant', 'sugg-' + sugg.index);
+      box.children[sugg.index].scrollIntoView({ block: 'nearest' });
+    } else ed.removeAttribute('aria-activedescendant');
+  }
+
+  function acceptSuggest(k) {
+    const word = sugg.words[k], text = ed.value;
+    const from = sugg.lineStart + sugg.start, to = sugg.lineStart + sugg.end;
+    const gap = word.endsWith('#') || text[to] === ' ' ? '' : ' ';
+    suggForced = false;
+    replaceRange(from, to, word + gap);
+  }
+
+  // Alles neu zeichnen: nach jeder Eingabe und jeder Bewegung des Cursors.
+  function refresh() {
+    const editing = ed.value.slice(0, ed.selectionStart).split('\n').length - 1;
+    results = editable() ? checkProgram(ed.value, document.activeElement === ed ? editing : -1) : [];
+    sugg = computeSuggest();
+    renderMarks();
+    renderSyntax();
+    placeSuggest();
+  }
+  function onEdit() {
+    refused = -1;
+    suggMuted = false;
+    updateDirty();
+    refresh();
+  }
+
+  // ENTER: gueltige Zeile uebernehmen, an ihren Platz sortieren, neue Zeile beginnen.
+  function enterLine() {
+    const text = ed.value, caret = ed.selectionStart;
+    const [ls, le] = lineBounds(text, caret);
+    const line = text.slice(ls, le);
+    if (line.trim() === '') { replaceRange(caret, caret, '\n'); return; }
+    const res = checkLine(line);
+    const lines = text.split('\n');
+    const idx = text.slice(0, ls).split('\n').length - 1;
+    if (!res.ok) {
+      refused = idx;
+      suggForced = false;
+      const at = ls + Math.min(res.pos, line.length);
+      ed.setSelectionRange(at, at);
+      refresh();
+      return;
+    }
+    const numbers = results.map((r) => (r.number == null ? null : r.number));
+    const n = res.number;
+    lines.splice(idx, 1);
+    numbers.splice(idx, 1);
+    let home = idx;                    // hier wurde die Zeile getippt
+    const twin = numbers.indexOf(n);   // gleiche Nummer: die alte Zeile wird ersetzt
+    if (twin >= 0) {
+      lines.splice(twin, 1);
+      numbers.splice(twin, 1);
+      if (twin < home) home--;
+    }
+    // Stehen bleiben, wenn die Reihenfolge stimmt; sonst vor die erste
+    // groessere Nummer, notfalls hinter die letzte Programmzeile.
+    const prev = numbers.slice(0, home).filter((x) => x != null).pop();
+    const following = numbers.slice(home).find((x) => x != null);
+    let at = home;
+    if (!((prev == null || prev < n) && (following == null || following > n))) {
+      at = numbers.findIndex((x) => x != null && x > n);
+      if (at < 0) {
+        at = numbers.length;
+        while (at > 0 && numbers[at - 1] == null) at--;
+      }
+    }
+    lines.splice(at, 0, upperKeywords(line));
+    if (at + 1 >= lines.length || lines[at + 1].trim() !== '') lines.splice(at + 1, 0, '');
+    const next = lines.join('\n');
+    const target = lines.slice(0, at + 1).join('\n').length + 1 + lines[at + 1].length;
+    // nur den geaenderten Teil ersetzen
+    let a = 0;
+    while (a < text.length && a < next.length && text[a] === next[a]) a++;
+    let b = 0;
+    while (b < text.length - a && b < next.length - a && text[text.length - 1 - b] === next[next.length - 1 - b]) b++;
+    if (a < text.length - b || a < next.length - b) replaceRange(a, text.length - b, next.slice(a, next.length - b));
+    ed.setSelectionRange(target, target);
+    refresh();
+  }
+
+  $('runbtn').addEventListener('click', saveAndRun);
+  ed.addEventListener('input', onEdit);
+  ed.addEventListener('scroll', () => {
+    marks.scrollTop = ed.scrollTop;
+    marks.scrollLeft = ed.scrollLeft;
+    placeSuggest();
+  });
+  for (const type of ['keyup', 'mouseup', 'focus']) {
+    ed.addEventListener(type, (ev) => {
+      if (type === 'keyup' && !/^(Arrow|Home|End|Page)/.test(ev.key)) return;   // Tippen meldet sich ueber "input"
+      if (type === 'keyup' && sugg && /^Arrow(Up|Down)$/.test(ev.key)) return;  // blaettert in der Liste
+      suggForced = false;
+      refresh();
+    });
+  }
+  ed.addEventListener('blur', () => { sugg = null; placeSuggest(); });
+  ed.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'Enter' || ev.key.toLowerCase() === 's')) {
+      ev.preventDefault();
+      saveAndRun();
+      return;
+    }
+    if (!editable() || ev.isComposing) return;
+    if (ev.ctrlKey && ev.key === ' ') {
+      ev.preventDefault();
+      suggMuted = false;
+      suggForced = true;
+      refresh();
+      return;
+    }
+    if (sugg) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        const n = sugg.words.length;
+        sugg.index = ev.key === 'ArrowDown' ? (sugg.index + 1) % n : (sugg.index <= 0 ? n - 1 : sugg.index - 1);
+        placeSuggest();
+        return;
+      }
+      if (ev.key === 'Tab' || (ev.key === 'Enter' && sugg.index >= 0)) {
+        ev.preventDefault();
+        acceptSuggest(Math.max(sugg.index, 0));
+        return;
+      }
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        suggMuted = true;
+        suggForced = false;
+        refresh();
+        return;
+      }
+    }
+    if (ev.key === 'Enter' && !ev.shiftKey && !ev.altKey && ed.selectionStart === ed.selectionEnd) {
+      ev.preventDefault();
+      enterLine();
+    }
+  });
+  $('newbtn').addEventListener('click', () => {
+    $('newform').hidden = false;
+    $('newname').focus();
+  });
+  $('newcancel').addEventListener('click', () => { $('newform').hidden = true; });
+  $('newname').addEventListener('input', () => { $('newname').value = $('newname').value.toLowerCase(); });
+  $('newform').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    createProgram($('newname').value.trim());
+  });
+  window.addEventListener('hashchange', () => {
+    const p = programs.find((x) => x.name === decodeURIComponent(location.hash.slice(1)));
+    if (p && p.name !== current) select(p);
+  });
+  window.addEventListener('beforeunload', (ev) => {
+    if (isDirty()) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# third-party parts, fetched and built by ./setup.sh
+/vendor/
+/tools/bin/
+/tools/venv/
+/tools/node_modules/
+/web/jsspeccy/
+/web/favicon.ico
+# build output
+/build/
+/web/tapes/
+/web/video/
+/dist/
+__pycache__/
+# licensed brand font: must never be published (see NOTICE.md)
+*.woff2

@@ -1,0 +1,88 @@
+--- a/zmakebas.c	2026-12-23 02:28:26.711697213 +0100
++++ b/zmakebas.c	2026-12-23 02:48:13.437299736 +0100
+@@ -260,6 +260,9 @@
+   int exp;
+   unsigned long man;
+ 
++  /* zxlab: 1e999 becomes infinity, and the loops below never finish on it */
++  if (num != num || num - num != 0.0) return (0);
++
+   /* check for small integers */
+   if (num == (long)num && num >= -65535.0 && num <= 65535.0) {
+     /* ignores sign - see below, which applies to ints too. */
+@@ -650,6 +653,7 @@
+   static unsigned char outbuf[49152];
+ #endif
+   int f, toknum, toklen, linenum, linelen, in_quotes, in_rem, in_deffn, lastline;
++  int in_ident; /* zxlab: inside a variable name (letter, then letters/digits) */
+   char **tarrptr;
+   unsigned char *ptr, *ptr2, *linestart, *outptr, *remptr, *fileptr, *asciiptr;
+   double num;
+@@ -934,6 +938,7 @@
+       ptr = linestart;
+       outptr = outbuf;
+       in_rem = in_deffn = in_quotes = 0;
++      in_ident = 0;
+ 
+       while (*ptr) {
+         if (outptr > outbuf + sizeof(outbuf) - 10) {
+@@ -998,6 +1003,7 @@
+                 *outptr++ = ptr[1];
+             }
+           ptr += 2;
++          in_ident = 0;
+           continue;
+         }
+ 
+@@ -1006,7 +1012,7 @@
+        * so that we only have to find the start - i.e. a non-alpha char,
+        * an optional `-' or `+', an optional `.', then a digit.
+        */
+-        if (!in_rem && !in_quotes && !isalpha(ptr[-1]) && (isdigit(*ptr) || ((*ptr == '-' || *ptr == '+' || *ptr == '.') && isdigit(ptr[1])) || ((*ptr == '-' || *ptr == '+') && ptr[1] == '.' && isdigit(ptr[2])))) {
++        if (!in_rem && !in_quotes && !in_ident && (isdigit(*ptr) || ((*ptr == '-' || *ptr == '+' || *ptr == '.') && isdigit(ptr[1])) || ((*ptr == '-' || *ptr == '+') && ptr[1] == '.' && isdigit(ptr[2])))) {
+           if (ptr[-1] != BIN_TOKEN_NUM)
+             /* we have a number. parse with strtod(). */
+             num = strtod(ptr, (char **)&ptr2);
+@@ -1036,28 +1042,25 @@
+           *outptr++ = (num_mantissa & 255);
+           ptr = ptr2;
+         } else {
++          /* zxlab: skipped spaces do not end a name, anything else does */
++          in_ident = (!in_rem && !in_quotes && (isalpha(*ptr) || (in_ident && isdigit(*ptr))));
++
+           /* special def fn case */
+           if (in_deffn) {
++            /* zxlab: rewritten. The original looped forever on a space
++             * inside quotes here and ran past the end of the line when it
++             * ended right after `)'. */
+             if (*ptr == '=')
+               in_deffn = 0;
+-            else {
+-              if (*ptr == ',' || *ptr == ')') {
+-                *outptr++ = 0x0e;
+-                *outptr++ = 0;
+-                *outptr++ = 0;
+-                *outptr++ = 0;
+-                *outptr++ = 0;
+-                *outptr++ = 0;
+-                *outptr++ = *ptr++;
+-              }
+-
+-              if (*ptr != ' ') {
+-                if (*ptr == '=')
+-                  in_deffn = 0;
+-
+-                *outptr++ = *ptr++;
+-              }
++            else if ((*ptr == ',' || *ptr == ')') && !in_quotes && outptr > outbuf && outptr[-1] != '(') {
++              *outptr++ = 0x0e;
++              *outptr++ = 0;
++              *outptr++ = 0;
++              *outptr++ = 0;
++              *outptr++ = 0;
++              *outptr++ = 0;
+             }
++            *outptr++ = *ptr++;
+           } else {
+             /* if not number, just output char */
+             *outptr++ = *ptr++;
