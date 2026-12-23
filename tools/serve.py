@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """zxlab-Server: liefert web/ aus und nimmt BASIC aus der Mini-IDE entgegen.
 
-  GET /api/source/<name>.bas|.asm   Quelltext aus src/
-  PUT /api/source/<name>.bas        speichern und in eine .tap umwandeln
-                                    -> JSON {ok, saved, log}
+  GET    /api/source/<name>.bas|.asm   Quelltext aus src/
+  PUT    /api/source/<name>.bas        speichern und in eine .tap umwandeln
+                                       -> JSON {ok, saved, log}
+  DELETE /api/source/<name>.bas|.asm   Programm aus der Liste nehmen: die Quelle
+                                       wandert nach trash/, die Kassette wird entfernt
+                                       -> JSON {ok, log, trash}
+
+Meldungen kommen deutsch oder, mit dem Kopf "X-Zxlab-Lang: en", englisch.
 
 Schreiben geht nur fuer BASIC: zmakebas wandelt blossen Text um. Der Assembler
 koennte per INCBIN beliebige Dateien des Rechners in eine Kassette packen, deshalb
@@ -19,12 +24,14 @@ import re
 import subprocess
 import sys
 import threading
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 SRC = os.path.join(ROOT, "src")
+TRASH = os.path.join(ROOT, "trash")
 
-# Programmname: hoechstens 10 Zeichen (auf die Kassette kommen davon die ersten 7, siehe Makefile)
+# Name wie auf der Kassette: hoechstens 10 Zeichen
 SOURCE_URL = re.compile(r"^/api/source/([a-z][a-z0-9_]{0,9})\.(bas|asm)$")
 MAX_SOURCE = 64 * 1024
 BUILD_LOCK = threading.Lock()
@@ -39,17 +46,18 @@ def unprintable(text):
     return None
 
 
-def build(name):
-    """Baut eine Kassette und danach die Programmliste. Liefert (ok, Meldungen)."""
-    steps = (
-        ["make", "-s", "--no-print-directory", f"web/tapes/{name}.tap"],
-        [sys.executable, "tools/manifest.py"],
-    )
+def build(name, lang="de"):
+    """Baut eine Kassette (name) und danach die Programmliste. Liefert (ok, Meldungen)."""
+    steps = [[sys.executable, "tools/manifest.py"]]
+    if name:
+        steps.insert(0, ["make", "-s", "--no-print-directory", f"web/tapes/{name}.tap"])
+    env = dict(os.environ, ZXLAB_LANG=lang)      # Sprache der Syntaxpruefung (tools/bascheck.mjs)
     for cmd in steps:
         try:
-            done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=30)
+            done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=30, env=env)
         except subprocess.TimeoutExpired:
-            return False, "Der Build hat zu lange gedauert und wurde abgebrochen."
+            return False, ("The build took too long and was stopped." if lang == "en"
+                           else "Der Build hat zu lange gedauert und wurde abgebrochen.")
         if done.returncode != 0:
             lines = (done.stdout + done.stderr).splitlines()
             return False, "\n".join(l for l in lines if not l.startswith("make:")).strip()
@@ -101,31 +109,67 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(404, "nicht gefunden\n", "text/plain; charset=utf-8")
         self.reply(200, text, "text/plain; charset=utf-8")
 
+    def lang(self):
+        return "en" if self.headers.get("X-Zxlab-Lang", "").lower().startswith("en") else "de"
+
+    def foreign(self):
+        """Nur die eigene Seite darf schreiben und loeschen, keine fremde Website im selben Browser."""
+        return self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none")
+
+    def do_DELETE(self):
+        en = self.lang() == "en"
+        match = SOURCE_URL.match(self.path)
+        if not match:
+            return self.reply_json(404, ok=False, log="Invalid program name." if en else "Ungueltiger Programmname.")
+        if self.foreign():
+            return self.reply_json(403, ok=False, log="Request from a foreign site refused." if en
+                                   else "Anfrage von einer fremden Seite abgelehnt.")
+        name, ext = match[1], match[2]
+        source = os.path.join(SRC, f"{name}.{ext}")
+        with BUILD_LOCK:
+            if not os.path.isfile(source):
+                return self.reply_json(404, ok=False, log=f"{name}.{ext} does not exist." if en
+                                       else f"{name}.{ext} gibt es nicht.")
+            # Nichts geht verloren: die Quelle wandert mit Zeitstempel in den Papierkorb.
+            os.makedirs(TRASH, exist_ok=True)
+            kept = f"{name}.{time.strftime('%Y%m%d-%H%M%S')}.{ext}"
+            os.replace(source, os.path.join(TRASH, kept))
+            for leftover in (os.path.join(WEB, "tapes", name + ".tap"),
+                             os.path.join(ROOT, "build", name + ".lst"),
+                             os.path.join(ROOT, "build", name + ".sym")):
+                if os.path.exists(leftover):
+                    os.remove(leftover)
+            ok, log = build(None, self.lang())
+        self.reply_json(200, ok=ok, log=log, trash="trash/" + kept)
+
     def do_PUT(self):
-        def refuse(status, message):
-            self.reply_json(status, ok=False, saved=False, log=message)
+        en = self.lang() == "en"
+
+        def refuse(status, german, english):
+            self.reply_json(status, ok=False, saved=False, log=english if en else german)
 
         match = SOURCE_URL.match(self.path)
         if not match:
-            return refuse(404, "Ungueltiger Programmname.")
+            return refuse(404, "Ungueltiger Programmname.", "Invalid program name.")
         name, ext = match[1], match[2]
         if ext != "bas":
-            return refuse(403, "Ueber die Seite lassen sich nur BASIC-Programme speichern.")
-        # Nur die eigene Seite darf schreiben, keine fremde Website im selben Browser.
-        if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
-            return refuse(403, "Anfrage von einer fremden Seite abgelehnt.")
+            return refuse(403, "Ueber die Seite lassen sich nur BASIC-Programme speichern.",
+                          "Only BASIC programs can be saved through the page.")
+        if self.foreign():
+            return refuse(403, "Anfrage von einer fremden Seite abgelehnt.", "Request from a foreign site refused.")
         if os.path.exists(os.path.join(SRC, name + ".asm")):
-            return refuse(409, f"{name} gibt es schon als Assembler-Programm.")
+            return refuse(409, f"{name} gibt es schon als Assembler-Programm.",
+                          f"{name} already exists as an assembler program.")
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
-            return refuse(411, "Content-Length fehlt.")
+            return refuse(411, "Content-Length fehlt.", "Content-Length is missing.")
         if not 0 <= length <= MAX_SOURCE:
-            return refuse(413, "Das Programm ist zu gross (mehr als 64 KB).")
+            return refuse(413, "Das Programm ist zu gross (mehr als 64 KB).", "The program is too large (more than 64 KB).")
         try:
             text = self.rfile.read(length).decode("utf-8")
         except UnicodeDecodeError:
-            return refuse(400, "Der Text ist kein gueltiges UTF-8.")
+            return refuse(400, "Der Text ist kein gueltiges UTF-8.", "The text is not valid UTF-8.")
         # Leerzeichen am Zeilenende weg: eine Zeile nur aus Leerzeichen
         # haelt zmakebas sonst fuer eine Zeile ohne Zeilennummer.
         lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
@@ -138,13 +182,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 f.write(text)
             os.replace(tmp, target)
             bad = unprintable(text)
-            if bad:
+            if bad and en:
+                ok, log = False, (f"Text line {bad[0]}: The Spectrum has no character {bad[1]!r}.\n"
+                                  "Only plain ASCII works here.")
+            elif bad:
                 ok, log = False, (
                     f"Textzeile {bad[0]}: Das Zeichen {bad[1]!r} gibt es auf dem Spectrum nicht.\n"
                     "Umlaute bitte als ae, oe, ue schreiben."
                 )
             else:
-                ok, log = build(name)
+                ok, log = build(name, self.lang())
         self.reply_json(200, ok=ok, saved=True, log=log)
 
 

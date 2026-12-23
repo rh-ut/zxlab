@@ -18,7 +18,7 @@ FILES=(
   assets/ut26/README.md assets/ut26/logo.svg assets/ut26/logo-3200.png
   "assets/ut26/Outfit[wght].ttf" assets/ut26/Outfit-OFL.txt
   tools/serve.py tools/manifest.py tools/bascheck.mjs tools/shot.mjs tools/film.py
-  tools/ut26_assets.py tools/ut26_logo.mjs tools/export.sh tools/package.json tools/package-lock.json
+  tools/ut26_assets.py tools/ut26_logo.mjs tools/jsspeccy_fix.py tools/export.sh tools/package.json tools/package-lock.json
   tools/patches/zmakebas-zxlab.patch
   tests/oracle.py tests/difftest.py tests/zx.py tests/corpus.txt
   web/index.html web/basic.mjs
@@ -52,7 +52,8 @@ python3 "$DST/tools/serve.py" $PORT 127.0.0.1 >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 sleep 1
-(cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.png" >/dev/null)
+(cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --lang en --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.png" >/dev/null)
+(cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --lang de --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.de.png" >/dev/null)
 kill $SERVER 2>/dev/null || true
 trap - EXIT
 "$PY" "$SRC/tools/film.py" "$DST/web/tapes/ut26en.tap" --seconds 112 \

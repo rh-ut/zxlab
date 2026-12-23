@@ -18,15 +18,13 @@ $(OUT)/index.json: $(TAPS) tools/manifest.py
 	python3 tools/manifest.py
 
 # Sinclair BASIC: Autostart ab der ersten Zeile.
-# Der Name auf der Kassette hat hoechstens 7 Zeichen: Ab 8 scheitert der Schnell-Lader
-# von JSSpeccy 3.2 im 48K-Modus ("5 Out of screen"); tools/manifest.py prueft das.
 # Erst in eine Zwischendatei: schlaegt der Build fehl, bleibt die letzte gute Kassette.
 # Wo node vorhanden ist, laeuft vorher dieselbe Syntaxpruefung wie in der Mini-IDE.
 $(OUT)/%.tap: src/%.bas | $(OUT)
 ifneq ($(NODE),)
 	$(NODE) tools/bascheck.mjs $<
 endif
-	$(ZMAKEBAS) -a 1 -n "$$(printf '%.7s' '$*')" -o $@.tmp $<
+	$(ZMAKEBAS) -a 1 -n $* -o $@.tmp $<
 	mv $@.tmp $@
 
 # Z80-Assembler: die Quelle endet mit  MAKE_TAPE ... (src/lib/tape.inc)

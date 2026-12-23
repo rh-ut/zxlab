@@ -21,7 +21,15 @@
     background: #000; overflow: hidden; position: relative;
   }
   header h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; font-weight: 700; }
-  header .sub { color: var(--dim); }
+  header select, #langsw button {
+    font: inherit; color: var(--dim); background: #000; border: 1px solid var(--line); padding: 2px 6px; cursor: pointer;
+  }
+  header select:hover, #langsw button:hover { border-color: var(--dim); }
+  header select:focus-visible, #langsw button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  #langsw { display: flex; margin-right: 150px; }
+  #langsw button + button { border-left: 0; }
+  #langsw button[aria-pressed="true"] { color: #000; background: var(--yellow); border-color: var(--yellow); }
+  header .grow { flex: 1; }
   /* die vier Streifen vom Gehaeuse des 48K */
   header .stripes {
     position: absolute; right: 40px; top: -20px; width: 72px; height: 100px;
@@ -66,17 +74,22 @@
     border: 1px solid var(--line); padding: 4px 8px;
   }
   #programs { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 6px; }
-  #programs button {
+  #programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; }
+  #programs button.prog {
     width: 100%; text-align: left; color: var(--text); cursor: pointer;
     background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line);
     padding: 7px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px;
   }
-  #programs button:hover { border-color: var(--dim); }
-  #programs button[aria-current="true"] { border-left-color: var(--yellow); background: #2a2a30; }
+  #programs button.prog:hover { border-color: var(--dim); }
+  #programs button.prog[aria-current="true"] { border-left-color: var(--yellow); background: #2a2a30; }
+  #programs button.del {
+    width: 34px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); cursor: pointer;
+  }
+  #programs button.del:hover, #programs button.del:focus-visible { color: #fff; background: var(--red); border-color: var(--red); }
   #programs .name { font-weight: 700; }
   #programs .lang, #programs .title { color: var(--dim); font-size: 13px; }
   #programs .title { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #programs a.video { display: inline-block; margin: 2px 0 4px 16px; color: var(--cyan); font-size: 13px; }
+  #programs a.video { grid-column: 1 / -1; justify-self: start; margin: 2px 0 4px 16px; color: var(--cyan); font-size: 13px; }
   .empty { color: var(--dim); }
   #dirty { color: var(--yellow); font-size: 13px; }
   /* Editor: das Textfeld liegt ueber einer Ebene, die nur die Markierungen zeichnet */
@@ -128,63 +141,170 @@
 <body>
 <header>
   <h1>zxlab</h1>
-  <span class="sub">ZX Spectrum 48K</span>
+  <select id="machine" data-t-attr="aria-label:machine,title:machine_title">
+    <option value="48">ZX Spectrum 48K</option>
+    <option value="128">ZX Spectrum 128K</option>
+    <option value="5">Pentagon 128</option>
+  </select>
+  <span class="grow"></span>
+  <div id="langsw" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button>
+  </div>
   <span class="stripes" aria-hidden="true"></span>
 </header>
 <main>
   <section>
     <div id="jsspeccy"></div>
-    <p class="hint">
-      Erst ins Bild klicken, dann tippen. <kbd>Shift</kbd> = Caps Shift,
-      <kbd>Strg</kbd> = Symbol Shift, Pfeiltasten und <kbd>Backspace</kbd> funktionieren direkt.
-    </p>
+    <p class="hint" data-t-html="hint_keys"></p>
   </section>
   <aside>
     <div class="bar">
-      <h2>Programme</h2>
-      <button type="button" class="small" id="newbtn">+ Neues BASIC-Programm</button>
+      <h2 data-t="programs"></h2>
+      <button type="button" class="small" id="newbtn" data-t="new_program"></button>
     </div>
     <form id="newform" hidden>
       <label for="newname">Name</label>
       <input id="newname" maxlength="10" pattern="[a-z][a-z0-9_]{0,9}" required
-             autocomplete="off" spellcheck="false" placeholder="z. B. spiel1"
-             title="Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe">
-      <button type="submit" class="small">Anlegen</button>
-      <button type="button" class="small" id="newcancel">Abbrechen</button>
+             autocomplete="off" spellcheck="false" data-t-attr="placeholder:name_placeholder,title:name_title">
+      <button type="submit" class="small" data-t="create"></button>
+      <button type="button" class="small" id="newcancel" data-t="cancel"></button>
     </form>
     <ul id="programs"></ul>
 
     <div class="bar">
-      <h2 id="srcname">Quelltext</h2>
-      <span id="dirty" hidden>ungespeichert</span>
-      <button type="button" class="primary" id="runbtn">▶ Speichern &amp; starten</button>
+      <h2 id="srcname"></h2>
+      <span id="dirty" hidden data-t="unsaved"></span>
+      <button type="button" class="primary" id="runbtn"></button>
     </div>
     <div id="editwrap">
       <pre id="marks" aria-hidden="true"></pre>
       <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
                 wrap="off" aria-labelledby="srcname" aria-describedby="syntax"
                 aria-autocomplete="list" aria-controls="suggest"></textarea>
-      <ul id="suggest" role="listbox" aria-label="Schlüsselwörter" hidden></ul>
+      <ul id="suggest" role="listbox" data-t-attr="aria-label:keywords" hidden></ul>
     </div>
     <p id="syntax" role="status"></p>
     <p id="status" role="status"></p>
     <pre id="log" hidden></pre>
     <p class="hint" id="edithint"></p>
     <label class="opt"><input type="checkbox" id="autoreload" checked>
-      Nach einem neuen Build auf dem Server automatisch neu laden</label>
+      <span data-t="autoreload"></span></label>
   </aside>
 </main>
 <script type="module">
-  import { checkLine, checkProgram, completions, upperKeywords } from './basic.mjs';
+  import { checkLine, checkProgram, completions, upperKeywords, setLanguage } from './basic.mjs';
 
   const $ = (id) => document.getElementById(id);
+  const query = new URLSearchParams(location.search);
   // ?autostart startet ohne Klick (dann ohne Ton) - fuer automatische Screenshots
-  const autostart = new URLSearchParams(location.search).has('autostart');
+  const autostart = query.has('autostart');
   const NAME_RE = /^[a-z][a-z0-9_]{0,9}$/;
-  const HINT_BASIC = 'Enter übernimmt eine Zeile nur, wenn der Spectrum sie verstehen würde, und sortiert sie ' +
-    'nach ihrer Nummer ein. Beim Tippen erscheinen passende Schlüsselwörter: Tab oder Enter wählt aus, ' +
-    'Strg+Leertaste zeigt alle. Strg+Enter speichert und startet.';
-  const HINT_ASM = 'Assembler-Quellen sind hier nur lesbar. Geändert werden sie auf dem Server.';
+
+  // Alle Texte der Seite, deutsch und englisch. Funktionen setzen Werte ein.
+  const STR = {
+    de: {
+      title: 'zxlab · ZX Spectrum',
+      machine: 'Modell', machine_title: 'Welchen Spectrum der Emulator nachbildet',
+      hint_keys: 'Erst ins Bild klicken, dann tippen. <kbd>Shift</kbd> = Caps Shift, ' +
+        '<kbd>Strg</kbd> = Symbol Shift, Pfeiltasten und <kbd>Backspace</kbd> funktionieren direkt.',
+      programs: 'Programme', new_program: '+ Neues BASIC-Programm',
+      name_placeholder: 'z. B. spiel1',
+      name_title: 'Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe',
+      create: 'Anlegen', cancel: 'Abbrechen', source: 'Quelltext', unsaved: 'ungespeichert',
+      save_run: '▶ Speichern & starten', restart: '▶ Neu starten', keywords: 'Schlüsselwörter',
+      asm: 'Z80-Assembler', video: 'Video (MP4)',
+      autoreload: 'Nach einem neuen Build auf dem Server automatisch neu laden',
+      hint_basic: 'Enter übernimmt eine Zeile nur, wenn der Spectrum sie verstehen würde, und sortiert sie ' +
+        'nach ihrer Nummer ein. Beim Tippen erscheinen passende Schlüsselwörter: Tab oder Enter wählt aus, ' +
+        'Strg+Leertaste zeigt alle. Strg+Enter speichert und startet. Die Prüfung folgt dem 48K-ROM.',
+      hint_asm: 'Assembler-Quellen sind hier nur lesbar. Geändert werden sie auf dem Server.',
+      empty: 'Noch kein Programm vorhanden.',
+      discard: (file) => 'Die Änderungen an ' + file + ' sind nicht gespeichert. Verwerfen?',
+      built: (tape, time) => tape + ' · gebaut ' + time,
+      source_failed: (m) => 'Quelltext nicht ladbar (' + m + ')',
+      restarted: (time) => 'Neu gestartet · ' + time,
+      more: (n) => '… und ' + n + ' weitere',
+      not_saved_lines: (n) => 'Nicht gespeichert: ' + (n === 1 ? 'eine Zeile versteht' : n + ' Zeilen versteht') +
+        ' der Spectrum so nicht.',
+      unknown_error: 'Unbekannter Fehler.',
+      saved_not_started: 'Gespeichert, aber nicht gestartet. Es läuft noch die letzte Fassung.',
+      not_saved: 'Nicht gespeichert.',
+      saved_started: (time) => 'Gespeichert und gestartet · ' + time,
+      save_failed: (m) => 'Speichern fehlgeschlagen (' + m + ')',
+      name_rule: 'Name: Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe.',
+      exists: (n) => 'Ein Programm namens ' + n + ' gibt es schon.',
+      create_failed: 'Anlegen fehlgeschlagen.',
+      create_failed_m: (m) => 'Anlegen fehlgeschlagen (' + m + ')',
+      missing_in_list: 'fehlt in der Programmliste',
+      hello: 'Hallo Spectrum',
+      changed_on_server: (f) => f + ' wurde auf dem Server geändert. Dein Text hier ist noch der alte.',
+      new_build: (time) => 'Neuer Build geladen · ' + time,
+      list_unreachable: (m) => 'Programmliste nicht erreichbar (' + m + ')',
+      line: (n) => 'Zeile ' + n, text_line: (n) => 'Textzeile ' + n,
+      refused: 'Nicht übernommen. ', line_valid: (n) => 'Zeile ' + n + ' ist gültig.', errors_in: 'Fehler in ',
+      delete_title: (f) => f + ' löschen',
+      delete_confirm: (f) => f + ' aus der Liste löschen?\n\nDie Datei wandert auf dem Server in den Ordner ' +
+        'trash/ und lässt sich von dort zurückholen.',
+      deleted: (f, where) => f + ' gelöscht. Die Datei liegt jetzt in ' + where + '.',
+      delete_failed: (m) => 'Löschen fehlgeschlagen (' + m + ')',
+    },
+    en: {
+      title: 'zxlab · ZX Spectrum',
+      machine: 'Model', machine_title: 'Which Spectrum the emulator imitates',
+      hint_keys: 'Click into the screen first, then type. <kbd>Shift</kbd> = Caps Shift, ' +
+        '<kbd>Ctrl</kbd> = Symbol Shift, the arrow keys and <kbd>Backspace</kbd> work directly.',
+      programs: 'Programs', new_program: '+ New BASIC program',
+      name_placeholder: 'e.g. game1',
+      name_title: 'Lower-case letters, digits and _, at most 10 characters, starting with a letter',
+      create: 'Create', cancel: 'Cancel', source: 'Source', unsaved: 'unsaved',
+      save_run: '▶ Save & run', restart: '▶ Restart', keywords: 'Keywords',
+      asm: 'Z80 assembler', video: 'Video (MP4)',
+      autoreload: 'Reload automatically after a new build on the server',
+      hint_basic: 'Enter accepts a line only if the Spectrum would understand it, and sorts it in by its ' +
+        'number. Matching keywords appear while you type: Tab or Enter picks one, Ctrl+Space shows all. ' +
+        'Ctrl+Enter saves and runs. The check follows the 48K ROM.',
+      hint_asm: 'Assembler sources are read-only here. They are changed on the server.',
+      empty: 'No program yet.',
+      discard: (file) => 'The changes to ' + file + ' are not saved. Discard them?',
+      built: (tape, time) => tape + ' · built ' + time,
+      source_failed: (m) => 'Could not load the source (' + m + ')',
+      restarted: (time) => 'Restarted · ' + time,
+      more: (n) => '… and ' + n + ' more',
+      not_saved_lines: (n) => 'Not saved: the Spectrum does not understand ' +
+        (n === 1 ? 'one line' : n + ' lines') + ' as written.',
+      unknown_error: 'Unknown error.',
+      saved_not_started: 'Saved, but not started. The last working version is still running.',
+      not_saved: 'Not saved.',
+      saved_started: (time) => 'Saved and started · ' + time,
+      save_failed: (m) => 'Saving failed (' + m + ')',
+      name_rule: 'Name: lower-case letters, digits and _, at most 10 characters, starting with a letter.',
+      exists: (n) => 'A program called ' + n + ' already exists.',
+      create_failed: 'Could not create the program.',
+      create_failed_m: (m) => 'Could not create the program (' + m + ')',
+      missing_in_list: 'missing in the program list',
+      hello: 'Hello Spectrum',
+      changed_on_server: (f) => f + ' was changed on the server. Your text here is still the old one.',
+      new_build: (time) => 'New build loaded · ' + time,
+      list_unreachable: (m) => 'Program list not reachable (' + m + ')',
+      line: (n) => 'Line ' + n, text_line: (n) => 'Text line ' + n,
+      refused: 'Not accepted. ', line_valid: (n) => 'Line ' + n + ' is valid.', errors_in: 'Errors in ',
+      delete_title: (f) => 'Delete ' + f,
+      delete_confirm: (f) => 'Delete ' + f + ' from the list?\n\nThe file is moved to the folder trash/ on the ' +
+        'server and can be restored from there.',
+      deleted: (f, where) => f + ' deleted. The file is now in ' + where + '.',
+      delete_failed: (m) => 'Deleting failed (' + m + ')',
+    },
+  };
+  const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* privates Fenster */ } };
+  let lang = query.get('lang') || stored('zxlab.lang') || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en');
+  if (!STR[lang]) lang = 'en';
+  const t = (key, ...args) => { const v = STR[lang][key]; return typeof v === 'function' ? v(...args) : v; };
+
+  // Modell: 48 = 48K, 128 = 128K, 5 = Pentagon (die Nummern von JSSpeccy)
+  const MACHINES = [48, 128, 5];
+  let machine = Number(query.get('machine') || stored('zxlab.machine')) || 48;
+  if (!MACHINES.includes(machine)) machine = 48;
 
   let programs = [];
   let current = null;       // Name des gewaehlten Programms
@@ -194,7 +314,7 @@
   let listKey = '';
 
   const cur = () => programs.find((p) => p.name === current);
-  const clock = (ms) => new Date(ms).toLocaleTimeString('de-DE');
+  const clock = (ms) => new Date(ms).toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB');
   const isDirty = () => { const p = cur(); return !!p && p.editable && $('editor').value !== savedText; };
   const updateDirty = () => { $('dirty').hidden = !isDirty(); };
 
@@ -210,8 +330,56 @@
 
   function bootEmu(url) {
     emu = JSSpeccy($('jsspeccy'), {
-      zoom: 2, machine: 48, autoStart: autostart, autoLoadTapes: true, openUrl: url,
+      zoom: 2, machine, autoStart: autostart, autoLoadTapes: true, openUrl: url,
     });
+    // Das Modell waehlt man oben im Kopf der Seite. JSSpeccys eigenes Menue dafuer wuerde
+    // an unserer Auswahl vorbei umschalten, deshalb blenden wir es aus.
+    emu.onReady(() => {
+      for (const b of $('jsspeccy').querySelectorAll('button')) {
+        if (b.textContent.trim() === 'Machine') b.parentElement.hidden = true;
+      }
+    });
+  }
+
+  function setMachine(value) {
+    machine = MACHINES.includes(value) ? value : 48;
+    store('zxlab.machine', String(machine));
+    $('machine').value = String(machine);
+    if (!emu) return;
+    emu.setMachine(machine);
+    const p = cur();
+    if (p) loadTape(p);                 // das neue Modell startet leer: Programm wieder einlegen
+  }
+
+  // Feste Texte der Seite in der gewaehlten Sprache setzen
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.title = t('title');
+    setLanguage(lang);
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-t-html]')) el.innerHTML = t(el.dataset.tHtml);
+    for (const el of document.querySelectorAll('[data-t-attr]')) {
+      for (const pair of el.dataset.tAttr.split(',')) {
+        const [attr, key] = pair.split(':');
+        el.setAttribute(attr, t(key));
+      }
+    }
+    for (const b of document.querySelectorAll('#langsw button')) {
+      b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false');
+    }
+    programTexts();
+    listKey = '';
+    renderList();
+    refresh();
+  }
+
+  // Texte, die vom gewaehlten Programm abhaengen
+  function programTexts() {
+    const p = cur();
+    $('srcname').textContent = p ? p.file : t('source');
+    $('runbtn').textContent = !p || p.editable ? t('save_run') : t('restart');
+    $('runbtn').disabled = !p;
+    $('edithint').textContent = !p ? '' : p.editable ? t('hint_basic') : t('hint_asm');
   }
 
   async function loadManifest() {
@@ -221,7 +389,7 @@
   }
 
   function renderList() {
-    const key = JSON.stringify([programs, current]);
+    const key = JSON.stringify([programs, current, lang]);
     if (key === listKey) return;
     listKey = key;
     const ul = $('programs');
@@ -229,28 +397,36 @@
     if (!programs.length) {
       const li = document.createElement('li');
       li.className = 'empty';
-      li.textContent = 'Noch kein Programm vorhanden.';
+      li.textContent = t('empty');
       ul.append(li);
       return;
     }
     for (const p of programs) {
       const b = document.createElement('button');
       b.type = 'button';
+      b.className = 'prog';
       if (p.name === current) b.setAttribute('aria-current', 'true');
-      for (const [cls, text] of [['name', p.name], ['lang', p.lang], ['title', p.title]]) {
+      for (const [cls, text] of [['name', p.name], ['lang', p.editable ? 'BASIC' : t('asm')], ['title', p.title]]) {
         const s = document.createElement('span');
         s.className = cls;
         s.textContent = text;
         b.append(s);
       }
       b.addEventListener('click', () => select(p));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '✕';
+      del.title = t('delete_title', p.file);
+      del.setAttribute('aria-label', t('delete_title', p.file));
+      del.addEventListener('click', () => deleteProgram(p));
       const li = document.createElement('li');
-      li.append(b);
+      li.append(b, del);
       if (p.video) {            // fertiges Video (tools/film.py), z. B. zum Weitergeben
         const v = document.createElement('a');
         v.className = 'video';
         v.href = 'video/' + p.name + '.mp4';
-        v.textContent = 'Video (MP4)';
+        v.textContent = t('video');
         li.append(v);
       }
       ul.append(li);
@@ -277,28 +453,61 @@
 
   function select(p, force) {
     if (!force && p.name !== current && isDirty() &&
-        !confirm('Die Änderungen an ' + cur().file + ' sind nicht gespeichert. Verwerfen?')) return;
+        !confirm(t('discard', cur().file))) return;
     current = p.name;
     history.replaceState(null, '', '#' + p.name);
-    $('srcname').textContent = p.file;
     $('editor').readOnly = !p.editable;
     $('editwrap').classList.toggle('readonly', !p.editable);
     $('editor').value = '';
     savedText = '';
     updateDirty();
     refresh();
-    $('runbtn').textContent = p.editable ? '▶ Speichern & starten' : '▶ Neu starten';
-    $('edithint').textContent = p.editable ? HINT_BASIC : HINT_ASM;
+    programTexts();
     showLog(null);
-    setStatus(p.tape + ' · gebaut ' + clock(p.built));
+    setStatus(t('built', p.tape, clock(p.built)));
     loadTape(p);
     renderList();
-    loadSource(p).catch((e) => setStatus('Quelltext nicht ladbar (' + e.message + ')', true));
+    loadSource(p).catch((e) => setStatus(t('source_failed', e.message), true));
+  }
+
+  // Kein Programm mehr gewaehlt (das letzte wurde geloescht)
+  function selectNone() {
+    current = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    $('editor').readOnly = true;
+    $('editor').value = '';
+    savedText = '';
+    updateDirty();
+    refresh();
+    programTexts();
+    showLog(null);
+    renderList();
+  }
+
+  async function deleteProgram(p) {
+    if (!confirm(t('delete_confirm', p.file))) return;
+    try {
+      const r = await fetch('api/source/' + p.file, { method: 'DELETE', headers: { 'X-Zxlab-Lang': lang } });
+      let res;
+      try { res = await r.json(); } catch (e) { throw new Error('HTTP ' + r.status); }
+      if (!res.trash) throw new Error(res.log || 'HTTP ' + r.status);
+      programs = await loadManifest();
+      if (p.name === current) {
+        savedText = $('editor').value;       // der Text gehoert zu einer geloeschten Datei: nicht mehr "ungespeichert"
+        if (programs.length) select(programs[0], true); else selectNone();
+      } else {
+        renderList();
+      }
+      setStatus(t('deleted', p.file, res.trash));
+      if (!res.ok && res.log) showLog(res.log);
+    } catch (e) {
+      setStatus(t('delete_failed', e.message), true);
+    }
   }
 
   async function putSource(name, text) {
     const r = await fetch('api/source/' + name + '.bas', {
-      method: 'PUT', headers: {'Content-Type': 'text/plain; charset=utf-8'}, body: text,
+      method: 'PUT', headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Zxlab-Lang': lang }, body: text,
     });
     try {
       return await r.json();  // {ok, saved, log}
@@ -312,16 +521,15 @@
     if (!p) return;
     if (!p.editable) {
       loadTape(p);
-      setStatus('Neu gestartet · ' + clock(Date.now()));
+      setStatus(t('restarted', clock(Date.now())));
       return;
     }
     const text = $('editor').value;
     const bad = checkProgram(text).filter((r) => !r.ok);
     if (bad.length) {
       showLog(bad.slice(0, 6).map((r) => lineLabel(r) + ': ' + r.message).join('\n') +
-        (bad.length > 6 ? '\n… und ' + (bad.length - 6) + ' weitere' : ''));
-      setStatus('Nicht gespeichert: ' + (bad.length === 1 ? 'eine Zeile versteht' : bad.length + ' Zeilen versteht') +
-        ' der Spectrum so nicht.', true);
+        (bad.length > 6 ? '\n' + t('more', bad.length - 6) : ''));
+      setStatus(t('not_saved_lines', bad.length), true);
       const at = bad[0].start + Math.min(bad[0].pos, bad[0].text.length);
       ed.focus();
       ed.setSelectionRange(at, at);
@@ -334,9 +542,8 @@
       const res = await putSource(p.name, text);
       if (res.saved) { savedText = text; updateDirty(); }
       if (!res.ok) {
-        showLog(res.log || 'Unbekannter Fehler.');
-        setStatus(res.saved ? 'Gespeichert, aber nicht gestartet. Es läuft noch die letzte Fassung.'
-                            : 'Nicht gespeichert.', true);
+        showLog(res.log || t('unknown_error'));
+        setStatus(res.saved ? t('saved_not_started') : t('not_saved'), true);
         return;
       }
       showLog(null);
@@ -344,9 +551,9 @@
       const fresh = cur();
       if (fresh) loadTape(fresh);
       renderList();
-      setStatus('Gespeichert und gestartet · ' + clock(Date.now()));
+      setStatus(t('saved_started', clock(Date.now())));
     } catch (e) {
-      setStatus('Speichern fehlgeschlagen (' + e.message + ')', true);
+      setStatus(t('save_failed', e.message), true);
     } finally {
       $('runbtn').disabled = false;
     }
@@ -354,30 +561,30 @@
 
   async function createProgram(name) {
     if (!NAME_RE.test(name)) {
-      setStatus('Name: Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe.', true);
+      setStatus(t('name_rule'), true);
       return;
     }
     if (programs.some((p) => p.name === name)) {
-      setStatus('Ein Programm namens ' + name + ' gibt es schon.', true);
+      setStatus(t('exists', name), true);
       return;
     }
-    if (isDirty() && !confirm('Die Änderungen an ' + cur().file + ' sind nicht gespeichert. Verwerfen?')) return;
+    if (isDirty() && !confirm(t('discard', cur().file))) return;
     try {
-      const res = await putSource(name, '10 REM ' + name + '\n20 PRINT "Hallo Spectrum"\n');
+      const res = await putSource(name, '10 REM ' + name + '\n20 PRINT "' + t('hello') + '"\n');
       if (!res.ok) {
-        showLog(res.log || 'Unbekannter Fehler.');
-        setStatus('Anlegen fehlgeschlagen.', true);
+        showLog(res.log || t('unknown_error'));
+        setStatus(t('create_failed'), true);
         return;
       }
       programs = await loadManifest();
       const p = programs.find((x) => x.name === name);
-      if (!p) throw new Error('fehlt in der Programmliste');
+      if (!p) throw new Error(t('missing_in_list'));
       $('newform').hidden = true;
       $('newname').value = '';
       select(p, true);
       $('editor').focus();
     } catch (e) {
-      setStatus('Anlegen fehlgeschlagen (' + e.message + ')', true);
+      setStatus(t('create_failed_m', e.message), true);
     }
   }
 
@@ -389,12 +596,17 @@
       return;  // Server kurz weg: beim naechsten Mal wieder
     }
     const p = cur();
+    if (current && !p) {                 // das gewaehlte Programm gibt es nicht mehr (anderswo geloescht)
+      savedText = $('editor').value;
+      if (programs.length) select(programs[0], true); else selectNone();
+      return;
+    }
     if (p && p.built !== currentBuilt && $('autoreload').checked) {
       loadTape(p);
       if (isDirty()) {
-        setStatus(p.file + ' wurde auf dem Server geändert. Dein Text hier ist noch der alte.', true);
+        setStatus(t('changed_on_server', p.file), true);
       } else {
-        setStatus('Neuer Build geladen · ' + clock(p.built));
+        setStatus(t('new_build', clock(p.built)));
         loadSource(p).catch(() => {});
       }
     }
@@ -402,15 +614,17 @@
   }
 
   async function init() {
+    $('machine').value = String(machine);
+    applyLanguage();
     try {
       programs = await loadManifest();
     } catch (e) {
-      setStatus('Programmliste nicht erreichbar (' + e.message + ')', true);
+      setStatus(t('list_unreachable', e.message), true);
     }
     const wanted = decodeURIComponent(location.hash.slice(1));
     const p = programs.find((x) => x.name === wanted) || programs[0];
     if (p) select(p, true);
-    else { bootEmu(undefined); renderList(); }
+    else { bootEmu(undefined); selectNone(); }
     setInterval(poll, 2000);
   }
 
@@ -426,7 +640,7 @@
   let suggForced = false;  // mit Strg+Leertaste geoeffnet: auch ohne getippte Buchstaben
 
   const editable = () => { const p = cur(); return !!p && p.editable; };
-  const lineLabel = (r) => (r.number != null ? 'Zeile ' + r.number : 'Textzeile ' + (r.index + 1));
+  const lineLabel = (r) => (r.number != null ? t('line', r.number) : t('text_line', r.index + 1));
   const escapeHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function lineBounds(text, offset) {
     const start = text.lastIndexOf('\n', offset - 1) + 1;
@@ -492,13 +706,13 @@
     if (editable()) {
       const r = currentResult();
       if (r && !r.ok) {
-        if (r.index === refused) { text = 'Nicht übernommen. ' + r.message; cls = 'error'; }
+        if (r.index === refused) { text = t('refused') + r.message; cls = 'error'; }
         else if (pending(r)) { text = r.message; cls = 'pending'; }
         else { text = lineLabel(r) + ': ' + r.message; cls = 'error'; }
-      } else if (r && !r.blank) { text = 'Zeile ' + r.number + ' ist gültig.'; cls = 'ok'; }
+      } else if (r && !r.blank) { text = t('line_valid', r.number); cls = 'ok'; }
       const others = results.filter((x) => !x.ok && x !== r);
       if (others.length) {
-        text += (text ? '  ·  ' : '') + 'Fehler in ' + others.slice(0, 5).map(lineLabel).join(', ') +
+        text += (text ? '  ·  ' : '') + t('errors_in') + others.slice(0, 5).map(lineLabel).join(', ') +
           (others.length > 5 ? ' …' : '');
         if (!cls || cls === 'ok') cls = 'error';
       }
@@ -684,6 +898,14 @@
       enterLine();
     }
   });
+  $('machine').addEventListener('change', () => setMachine(Number($('machine').value)));
+  for (const b of document.querySelectorAll('#langsw button')) {
+    b.addEventListener('click', () => {
+      lang = b.dataset.lang;
+      store('zxlab.lang', lang);
+      applyLanguage();
+    });
+  }
   $('newbtn').addEventListener('click', () => {
     $('newform').hidden = false;
     $('newname').focus();

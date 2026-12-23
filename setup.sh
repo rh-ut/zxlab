@@ -42,6 +42,9 @@ cp -R vendor/jsspeccy-3.2/jsspeccy/. web/jsspeccy/
 rm -f web/jsspeccy/*.map
 cp vendor/jsspeccy-3.2/COPYING web/jsspeccy/COPYING
 cp vendor/jsspeccy-3.2/favicon.ico web/favicon.ico
+# Work around a bug in JSSpeccy 3.2's snapshot reader that breaks instant tape loading
+# (one padding byte in each of its loader snapshots, see the tool for the details)
+python3 tools/jsspeccy_fix.py
 
 say "sjasmplus 1.24.1 (Z80 assembler, BSD-3-Clause)"
 if [ ! -x tools/bin/sjasmplus ]; then

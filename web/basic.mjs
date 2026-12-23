@@ -6,6 +6,14 @@
 //   - die Syntaxtabellen und SCANNING im 48K-ROM (was ist eine gueltige Zeile)
 // tests/difftest.py vergleicht das Ergebnis mit dem echten ROM.
 
+// ---------------------------------------------------------------- Sprache
+
+// Meldungen gibt es deutsch und englisch. T(de, en) waehlt beim Aufruf, die
+// Sprache laesst sich also jederzeit umstellen.
+let language = 'de';
+export function setLanguage(lang) { language = lang === 'en' ? 'en' : 'de'; }
+const T = (de, en) => (language === 'en' ? en : de);
+
 // ---------------------------------------------------------------- Tokens
 
 // Reihenfolge wie in zmakebas: in dieser Reihenfolge wird ersetzt.
@@ -87,13 +95,13 @@ export function scanLine(text) {
   while (i < text.length && isDigit(text.charCodeAt(i))) i++;
   if (i === numStart) {
     return { kind: 'error', pos: numStart, end: text.length, definite: true,
-      message: 'Jede Zeile beginnt mit einer Zeilennummer (1 bis 9999).' };
+      message: T('Jede Zeile beginnt mit einer Zeilennummer (1 bis 9999).', 'Every line starts with a line number (1 to 9999).') };
   }
   const number = Number(text.slice(numStart, i));
   const numEnd = i;
   if (number < 1 || number > 9999) {
     return { kind: 'error', pos: numStart, end: numEnd, definite: true,
-      message: 'Zeilennummern gehen von 1 bis 9999.' };
+      message: T('Zeilennummern gehen von 1 bis 9999.', 'Line numbers run from 1 to 9999.') };
   }
   while (i < text.length && /\s/.test(text[i])) i++;
   const base = i;                       // hier beginnt der Zeileninhalt
@@ -109,8 +117,9 @@ export function scanLine(text) {
     raw[k] = c;
     lc[k] = inq && c !== 34 ? 32 : lower(c);
     if (c !== 9 && (c < 32 || c > 126)) {
-      setError(k, k + 1, 'Das Zeichen „' + text[base + k] + '“ gibt es auf dem Spectrum nicht. ' +
-        'Umlaute bitte als ae, oe, ue schreiben.');
+      setError(k, k + 1, T('Das Zeichen „' + text[base + k] + '“ gibt es auf dem Spectrum nicht. ' +
+        'Umlaute bitte als ae, oe, ue schreiben.',
+        'The Spectrum has no character “' + text[base + k] + '”. Only plain ASCII works here.'));
     }
   }
 
@@ -170,7 +179,7 @@ export function scanLine(text) {
       const a = raw[k + 1];
       let byte = null, len = 2;
       if (a === undefined) {
-        setError(k, k + 1, 'Ein \\ am Zeilenende (Fortsetzungszeile) wird hier nicht unterstützt.');
+        setError(k, k + 1, T('Ein \\ am Zeilenende (Fortsetzungszeile) wird hier nicht unterstützt.', 'A \\ at the end of a line (line continuation) is not supported here.'));
         byte = 92; len = 1;
       } else if (isAlpha(a) && lower(a) <= 117) {
         byte = 144 + lower(a) - 97;      // \a bis \u: selbstdefinierte Zeichen
@@ -180,7 +189,7 @@ export function scanLine(text) {
       else if (a < 128 && BLOCK_CHARS.includes(String.fromCharCode(a))) {
         const pair = String.fromCharCode(a) + (raw[k + 2] < 128 && raw[k + 2] > 0 ? String.fromCharCode(raw[k + 2]) : '?');
         const idx = BLOCKS.indexOf(pair);
-        if (idx < 0) setError(k, k + 2, 'Ungültige Blockgrafik: nach \\ zwei Zeichen aus Leerzeichen, \' . :');
+        if (idx < 0) setError(k, k + 2, T('Ungültige Blockgrafik: nach \\ zwei Zeichen aus Leerzeichen, \' . :', 'Invalid block graphic: after \\ come two characters out of space, \' . :'));
         byte = 128 + Math.max(idx, 0);
         len = 3;
       } else if (a === 123) {            // \{65}: Zeichencode direkt
@@ -188,20 +197,21 @@ export function scanLine(text) {
         while (close < n && raw[close] !== 125) close++;
         const body = text.slice(base + k + 2, base + close);
         if (close >= n) {
-          setError(k, n, 'Bei \\{ fehlt die schließende Klammer }.');
+          setError(k, n, T('Bei \\{ fehlt die schließende Klammer }.', 'The closing brace } is missing after \\{.'));
           len = n - k;
         } else {
           len = close + 1 - k;
           if (!/^\s*(0[xX][0-9a-fA-F]+|[0-9]+)\s*$/.test(body) || Number(body) > 255) {
-            setError(k, close + 1, 'In \\{ } muss ein Zeichencode von 0 bis 255 stehen.');
+            setError(k, close + 1, T('In \\{ } muss ein Zeichencode von 0 bis 255 stehen.', '\\{ } must contain a character code from 0 to 255.'));
           }
         }
         byte = Number(body) & 255 || 0;
       } else {
-        setError(k, k + 2, 'Die Folge \\' + text[base + k + 1] + ' kennt der Konverter nicht.');
+        setError(k, k + 2, T('Die Folge \\' + text[base + k + 1] + ' kennt der Konverter nicht.',
+          'The converter does not know the sequence \\' + text[base + k + 1] + '.'));
         byte = a > 0 && a < 256 ? a : 63;
       }
-      if (!inq && !inrem) setError(k, k + len, 'Sonderzeichen mit \\ sind nur in Texten ("...") und nach REM erlaubt.');
+      if (!inq && !inrem) setError(k, k + len, T('Sonderzeichen mit \\ sind nur in Texten ("...") und nach REM erlaubt.', 'Special characters with \\ are only allowed in strings ("...") and after REM.'));
       items.push({ t: 'c', ch: byte, pos: base + k, end: base + k + len, esc: true });
       k += len;
       continue;
@@ -239,9 +249,9 @@ function lex(scan) {
         let j = i + 1;
         while (plain(j) === 48 || plain(j) === 49) j++;
         const digits = j - i - 1;
-        if (digits === 0) bad(it.pos, it.end, 'Nach BIN müssen Binärziffern (0 und 1) stehen.', false);
-        else if (digits > 16) bad(it.pos, items[j - 1].end, 'BIN nimmt höchstens 16 Ziffern.');
-        else if (!joined(i + 1, j)) bad(it.pos, items[j - 1].end, 'In einer Zahl dürfen keine Leerzeichen stehen.');
+        if (digits === 0) bad(it.pos, it.end, T('Nach BIN müssen Binärziffern (0 und 1) stehen.', 'BIN must be followed by binary digits (0 and 1).'), false);
+        else if (digits > 16) bad(it.pos, items[j - 1].end, T('BIN nimmt höchstens 16 Ziffern.', 'BIN takes 16 digits at most.'));
+        else if (!joined(i + 1, j)) bad(it.pos, items[j - 1].end, T('In einer Zahl dürfen keine Leerzeichen stehen.', 'A number must not contain spaces.'));
         else out.push({ k: 'num', pos: it.pos, end: items[j - 1].end });
         i = j;
         continue;
@@ -261,7 +271,7 @@ function lex(scan) {
         }
         j++;
       }
-      if (!closed) { bad(scan.end, scan.end, 'Das schließende Anführungszeichen fehlt.', false); break; }
+      if (!closed) { bad(scan.end, scan.end, T('Das schließende Anführungszeichen fehlt.', 'The closing quote is missing.'), false); break; }
       out.push({ k: 'str', pos: it.pos, end: items[j].end });
       i = j + 1;
       continue;
@@ -270,7 +280,7 @@ function lex(scan) {
       let j = i, problem = null;
       if (c === 46) {
         j++;
-        if (!isDigit(plain(j))) problem = 'Nach dem Punkt muss eine Ziffer stehen.';
+        if (!isDigit(plain(j))) problem = T('Nach dem Punkt muss eine Ziffer stehen.', 'A digit must follow the decimal point.');
       }
       while (isDigit(plain(j))) j++;
       if (c !== 46 && plain(j) === 46) { j++; while (isDigit(plain(j))) j++; }
@@ -278,19 +288,19 @@ function lex(scan) {
       if (!problem && (plain(j) === 69 || plain(j) === 101)) {
         j++;
         if (plain(j) === 43 || plain(j) === 45) j++;
-        if (!isDigit(plain(j))) problem = 'Nach dem E muss der Exponent stehen, zum Beispiel 1E5.';
+        if (!isDigit(plain(j))) problem = T('Nach dem E muss der Exponent stehen, zum Beispiel 1E5.', 'The exponent must follow the E, for example 1E5.');
         while (isDigit(plain(j))) { exponent = Math.min(exponent * 10 + plain(j) - 48, 1000); j++; }
       }
       const end = items[j - 1].end;
-      if (!problem && exponent > 127) bad(it.pos, end, 'Der Exponent darf höchstens 127 sein.');
+      if (!problem && exponent > 127) bad(it.pos, end, T('Der Exponent darf höchstens 127 sein.', 'The exponent must not exceed 127.'));
       else if (problem) {
         const here = j < items.length ? items[j].pos : scan.end;
         bad(here, j < items.length ? items[j].end : scan.end, problem, j < items.length);
-      } else if (!joined(i, j)) bad(it.pos, end, 'In einer Zahl dürfen keine Leerzeichen stehen.');
+      } else if (!joined(i, j)) bad(it.pos, end, T('In einer Zahl dürfen keine Leerzeichen stehen.', 'A number must not contain spaces.'));
       else {
         const value = Number(String.fromCharCode(...items.slice(i, j).map((x) => x.ch)));
-        if (!(value < 2 ** 127)) bad(it.pos, end, 'Die Zahl ist zu groß für den Spectrum.');
-        else if (value !== 0 && value < 2 ** -129) bad(it.pos, end, 'Die Zahl ist zu klein für den Spectrum.');
+        if (!(value < 2 ** 127)) bad(it.pos, end, T('Die Zahl ist zu groß für den Spectrum.', 'The number is too large for the Spectrum.'));
+        else if (value !== 0 && value < 2 ** -129) bad(it.pos, end, T('Die Zahl ist zu klein für den Spectrum.', 'The number is too small for the Spectrum.'));
         else out.push({ k: 'num', pos: it.pos, end });
       }
       i = j;
@@ -349,7 +359,8 @@ class Parser {
     if (t.k === 'bad') throw new SyntaxError_(t.pos, t.end, t.message, t.definite);
     let msg = message;
     if (t.k === 'kw' && this.notes.get(this.i)?.has('name')) {
-      msg += ' ' + WORD[t.code] + ' ist ein Schlüsselwort und kann kein Variablenname sein.';
+      msg += ' ' + WORD[t.code] + T(' ist ein Schlüsselwort und kann kein Variablenname sein.',
+        ' is a keyword and cannot be a variable name.');
     }
     const start = from === null ? t.pos : from;
     const end = from === null ? Math.max(t.end, t.pos) : Math.max(this.toks[this.i - 1]?.end ?? t.pos, start);
@@ -360,25 +371,25 @@ class Parser {
     error.romQuirk = t.k === 'ch' && t.ch === '(' && before?.k === 'id' && before.name.length > 1;
     throw error;
   }
-  needCh(ch) { if (!this.eatCh(ch)) this.fail('Hier wird „' + ch + '“ erwartet.'); }
-  needKw(code) { if (!this.eatKw(code)) this.fail('Hier wird ' + WORD[code] + ' erwartet.'); }
+  needCh(ch) { if (!this.eatCh(ch)) this.fail(T('Hier wird „' + ch + '“ erwartet.', 'Expected “' + ch + '” here.')); }
+  needKw(code) { if (!this.eatKw(code)) this.fail(T('Hier wird ' + WORD[code] + ' erwartet.', 'Expected ' + WORD[code] + ' here.')); }
 
   // ---- Zeile und Anweisungen (STMT-LOOP im ROM)
   line() {
     for (let count = 1; ; count++) {
-      if (count > 127) this.fail('Zu viele Anweisungen in einer Zeile (höchstens 127).', true);
+      if (count > 127) this.fail(T('Zu viele Anweisungen in einer Zeile (höchstens 127).', 'Too many statements in one line (127 at most).'), true);
       for (const c of COMMANDS) this.note(c);
       if (this.atEol()) return;
       if (this.eatCh(':')) continue;
       const t = this.cur();
-      if (t.k !== 'kw' || t.code < K.DEFFN) this.fail('Hier muss ein Befehl stehen, zum Beispiel PRINT, LET oder FOR.');
+      if (t.k !== 'kw' || t.code < K.DEFFN) this.fail(T('Hier muss ein Befehl stehen, zum Beispiel PRINT, LET oder FOR.', 'A command belongs here, for example PRINT, LET or FOR.'));
       this.i++;
       const how = this.statement(t.code);
       if (how === 'rem') return;
       if (how === 'then') continue;      // nach THEN folgt direkt die naechste Anweisung
       if (this.atEol()) return;
       if (this.isCh(':')) continue;
-      this.fail('Hier ist die Anweisung zu Ende: es fehlt ein „:“ oder die Zeile muss hier aufhören.');
+      this.fail(T('Hier ist die Anweisung zu Ende: es fehlt ein „:“ oder die Zeile muss hier aufhören.', 'The statement ends here: a “:” is missing or the line has to end here.'));
     }
   }
 
@@ -389,8 +400,8 @@ class Parser {
         const type = this.variable();
         this.needCh('=');
         const from = this.cur().pos;
-        if (this.scanning() !== type) this.fail(type === 'n' ? 'Einer Zahlen-Variable kann nur eine Zahl zugewiesen werden.'
-          : 'Einer Text-Variable kann nur ein Text zugewiesen werden.', true, from);
+        if (this.scanning() !== type) this.fail(type === 'n' ? T('Einer Zahlen-Variable kann nur eine Zahl zugewiesen werden.', 'A numeric variable can only be assigned a number.')
+          : T('Einer Text-Variable kann nur ein Text zugewiesen werden.', 'A string variable can only be assigned a string.'), true, from);
         return;
       }
       case K.IF: this.num(); this.needKw(K.THEN); return 'then';
@@ -433,7 +444,7 @@ class Parser {
       default:
         if (code >= K.INK && code <= K.OVER) { this.num(); return; }
         this.i--;
-        this.fail('Diesen Befehl kennt der 48K-Spectrum nicht.', true);
+        this.fail(T('Diesen Befehl kennt der 48K-Spectrum nicht.', 'The 48K Spectrum does not know this command.'), true);
     }
   }
 
@@ -441,7 +452,7 @@ class Parser {
   variable() {
     this.note('name');
     const t = this.cur();
-    if (t.k !== 'id') this.fail('Hier wird eine Variable erwartet.');
+    if (t.k !== 'id') this.fail(T('Hier wird eine Variable erwartet.', 'Expected a variable here.'));
     this.i++;
     if (t.name.length === 1) {
       if (this.eatCh('$')) {
@@ -466,7 +477,7 @@ class Parser {
       if (this.eatCh(',')) continue;
       if (this.eatCh(')')) break;
       if (this.eatKw(K.TO)) { this.sliceEnd(); break; }
-      this.fail('Hier wird „)“, „,“ oder TO erwartet.');
+      this.fail(T('Hier wird „)“, „,“ oder TO erwartet.', 'Expected “)”, “,” or TO here.'));
     }
     while (this.isCh('(')) this.slicing();
   }
@@ -478,23 +489,23 @@ class Parser {
     this.num();
     if (this.eatCh(')')) return;
     if (this.eatKw(K.TO)) { this.sliceEnd(); return; }
-    this.fail('Hier wird „)“ oder TO erwartet.');
+    this.fail(T('Hier wird „)“ oder TO erwartet.', 'Expected “)” or TO here.'));
   }
 
   loopVar() {                            // FOR und NEXT: ein einzelner Buchstabe
     this.note('name');
     const t = this.cur();
-    if (t.k !== 'id') this.fail('Hier wird die Schleifenvariable erwartet (ein einzelner Buchstabe).');
-    if (t.name.length !== 1) this.fail('Die Schleifenvariable darf nur ein einzelner Buchstabe sein.', true);
+    if (t.k !== 'id') this.fail(T('Hier wird die Schleifenvariable erwartet (ein einzelner Buchstabe).', 'Expected the loop variable here (a single letter).'));
+    if (t.name.length !== 1) this.fail(T('Die Schleifenvariable darf nur ein einzelner Buchstabe sein.', 'The loop variable must be a single letter.'), true);
     this.i++;
-    if (this.isCh('$') || this.isCh('(')) this.fail('Die Schleifenvariable muss eine einfache Zahlen-Variable sein.', true);
+    if (this.isCh('$') || this.isCh('(')) this.fail(T('Die Schleifenvariable muss eine einfache Zahlen-Variable sein.', 'The loop variable must be a simple numeric variable.'), true);
   }
 
   dim() {
     this.note('name');
     const t = this.cur();
-    if (t.k !== 'id') this.fail('Nach DIM steht der Name des Feldes (ein Buchstabe).');
-    if (t.name.length !== 1) this.fail('Feldnamen bestehen aus einem einzelnen Buchstaben.', true);
+    if (t.k !== 'id') this.fail(T('Nach DIM steht der Name des Feldes (ein Buchstabe).', 'DIM is followed by the name of the array (one letter).'));
+    if (t.name.length !== 1) this.fail(T('Feldnamen bestehen aus einem einzelnen Buchstaben.', 'Array names consist of a single letter.'), true);
     this.i++;
     this.eatCh('$');
     this.needCh('(');
@@ -507,21 +518,21 @@ class Parser {
       this.note('name');
       const t = this.cur();
       if (t.k !== 'id') this.fail(what);
-      if (t.name.length !== 1) this.fail('Funktionen und ihre Parameter heißen nur mit einem Buchstaben.', true);
+      if (t.name.length !== 1) this.fail(T('Funktionen und ihre Parameter heißen nur mit einem Buchstaben.', 'Functions and their parameters have single-letter names.'), true);
       this.i++;
       return this.eatCh('$');
     };
-    const wantString = letter('Nach DEF FN steht der Name der Funktion (ein Buchstabe).');
+    const wantString = letter(T('Nach DEF FN steht der Name der Funktion (ein Buchstabe).', 'DEF FN is followed by the name of the function (one letter).'));
     this.needCh('(');
     if (!this.eatCh(')')) {
-      do letter('Hier wird ein Parameter erwartet (ein Buchstabe).'); while (this.eatCh(','));
+      do letter(T('Hier wird ein Parameter erwartet (ein Buchstabe).', 'Expected a parameter here (one letter).')); while (this.eatCh(','));
       this.needCh(')');
     }
     this.needCh('=');
     const from = this.cur().pos;
     const type = this.scanning();
     if ((type === 's') !== wantString) {
-      this.fail(wantString ? 'Eine Funktion mit $ muss einen Text liefern.' : 'Diese Funktion muss eine Zahl liefern.', true, from);
+      this.fail(wantString ? T('Eine Funktion mit $ muss einen Text liefern.', 'A function with $ must return a string.') : T('Diese Funktion muss eine Zahl liefern.', 'This function must return a number.'), true, from);
     }
   }
 
@@ -564,7 +575,7 @@ class Parser {
   }
   colourItems() {                        // vor den Koordinaten von PLOT, DRAW, CIRCLE
     while (this.colourItem()) {
-      if (!this.eatCh(',') && !this.eatCh(';')) this.fail('Nach der Farbangabe wird „;“ oder „,“ erwartet.');
+      if (!this.eatCh(',') && !this.eatCh(';')) this.fail(T('Nach der Farbangabe wird „;“ oder „,“ erwartet.', 'Expected “;” or “,” after the colour item.'));
     }
   }
   inputItems() {
@@ -577,7 +588,7 @@ class Parser {
       if (this.eatCh('(')) { this.printItems(); this.needCh(')'); }
       else if (this.eatKw(K.LINE)) {
         const from = this.cur().pos;
-        if (this.variable() !== 's') this.fail('Nach LINE muss eine Text-Variable stehen.', true, from);
+        if (this.variable() !== 's') this.fail(T('Nach LINE muss eine Text-Variable stehen.', 'LINE must be followed by a string variable.'), true, from);
       } else if (this.cur().k === 'id') this.variable();
       else this.prItem();
       r = this.prPosn();
@@ -602,8 +613,8 @@ class Parser {
     if (this.eatKw(K.DATA)) {
       this.note('name');
       const t = this.cur();
-      if (t.k !== 'id') this.fail('Nach DATA steht der Name eines Feldes, zum Beispiel a() oder a$().');
-      if (t.name.length !== 1) this.fail('Feldnamen bestehen aus einem einzelnen Buchstaben.', true);
+      if (t.k !== 'id') this.fail(T('Nach DATA steht der Name eines Feldes, zum Beispiel a() oder a$().', 'DATA is followed by the name of an array, for example a() or a$().'));
+      if (t.name.length !== 1) this.fail(T('Feldnamen bestehen aus einem einzelnen Buchstaben.', 'Array names consist of a single letter.'), true);
       this.i++;
       this.eatCh('$');
       this.needCh('(');
@@ -613,11 +624,11 @@ class Parser {
     } else if (this.eatKw(K.CODE)) {
       this.noteOperand();
       if (this.stmtEnd()) {
-        if (code === K.SAVE) this.fail('SAVE ... CODE braucht Startadresse und Länge.');
+        if (code === K.SAVE) this.fail(T('SAVE ... CODE braucht Startadresse und Länge.', 'SAVE ... CODE needs a start address and a length.'));
       } else {
         this.num();
         if (this.eatCh(',')) this.num();
-        else if (code === K.SAVE) this.fail('SAVE ... CODE braucht nach der Startadresse noch „,“ und die Länge.');
+        else if (code === K.SAVE) this.fail(T('SAVE ... CODE braucht nach der Startadresse noch „,“ und die Länge.', 'SAVE ... CODE needs “,” and the length after the start address.'));
       }
     } else if (code === K.SAVE && this.eatKw(K.LINE)) this.num();
   }
@@ -629,11 +640,11 @@ class Parser {
   }
   num() {
     const from = this.cur().pos;
-    if (this.scanning() !== 'n') this.fail('Hier wird eine Zahl gebraucht, es steht aber ein Text da.', true, from);
+    if (this.scanning() !== 'n') this.fail(T('Hier wird eine Zahl gebraucht, es steht aber ein Text da.', 'A number is needed here, but this is a string.'), true, from);
   }
   str() {
     const from = this.cur().pos;
-    if (this.scanning() !== 's') this.fail('Hier wird ein Text gebraucht, es steht aber eine Zahl da.', true, from);
+    if (this.scanning() !== 's') this.fail(T('Hier wird ein Text gebraucht, es steht aber eine Zahl da.', 'A string is needed here, but this is a number.'), true, from);
   }
 
   scanning() {
@@ -680,7 +691,7 @@ class Parser {
           if (c >= K.SIN && c <= K.IN) { push(16, 'n', 'n'); continue; }
           if (c === K.STRS || c === K.CHRS) { push(16, 'n', 's'); continue; }
         }
-        this.fail('Hier fehlt ein Wert: eine Zahl, ein Text, eine Variable oder eine Funktion.');
+        this.fail(T('Hier fehlt ein Wert: eine Zahl, ein Text, eine Variable oder eine Funktion.', 'A value is missing here: a number, a string, a variable or a function.'));
       }
       while (type === 's' && this.isCh('(')) this.slicing();
 
@@ -707,14 +718,14 @@ class Parser {
           else if (op.sym === 'AND') push(prio, 'n', 's');
           else if (op.sym === '+') push(prio, 's', 's');
           else if (op.sym === '=') push(prio, 's', 'n');
-          else this.fail('Mit Texten geht nur +, AND und Vergleichen.', true);
+          else this.fail(T('Mit Texten geht nur +, AND und Vergleichen.', 'Strings only work with +, AND and comparisons.'), true);
           break;
         }
         if (top.prio === 0) return type;
         stack.pop();
         if (top.need !== 'any' && top.need !== type) {
-          this.fail(top.need === 'n' ? 'Hier wird eine Zahl gebraucht, es steht aber ein Text da.'
-            : 'Hier wird ein Text gebraucht, es steht aber eine Zahl da.', true, top.at);
+          this.fail(top.need === 'n' ? T('Hier wird eine Zahl gebraucht, es steht aber ein Text da.', 'A number is needed here, but this is a string.')
+            : T('Hier wird ein Text gebraucht, es steht aber eine Zahl da.', 'A string is needed here, but this is a number.'), true, top.at);
         }
         type = top.gives;
       }
@@ -724,8 +735,8 @@ class Parser {
   fnCall() {
     this.note('name');
     const t = this.cur();
-    if (t.k !== 'id') this.fail('Nach FN steht der Name der Funktion (ein Buchstabe).');
-    if (t.name.length !== 1) this.fail('Funktionen heißen nur mit einem Buchstaben.', true);
+    if (t.k !== 'id') this.fail(T('Nach FN steht der Name der Funktion (ein Buchstabe).', 'FN is followed by the name of the function (one letter).'));
+    if (t.name.length !== 1) this.fail(T('Funktionen heißen nur mit einem Buchstaben.', 'Functions have single-letter names.'), true);
     this.i++;
     const type = this.eatCh('$') ? 's' : 'n';
     this.needCh('(');
@@ -787,7 +798,8 @@ export function checkProgram(source, editing = -1) {
         const scan = scanLine(text);
         res = {
           ok: false, pos: scan.numStart, end: scan.numEnd, incomplete: false, number: res.number,
-          message: 'Die Zeilennummer ' + res.number + ' muss größer sein als die der Zeile davor (' + last + ').',
+          message: T('Die Zeilennummer ' + res.number + ' muss größer sein als die der Zeile davor (' + last + ').',
+            'Line number ' + res.number + ' must be greater than that of the line before (' + last + ').'),
         };
       }
       last = Math.max(last, res.number);

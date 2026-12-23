@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Macht einen Screenshot vom laufenden Programm im Emulator.
 //
-//   node tools/shot.mjs <programm> [--wait 4] [--keys "text"] [--after 1] [--out datei.png] [--page]
+//   node tools/shot.mjs <programm> [--wait 4] [--keys "text"] [--after 1] [--out datei.png] [--page] [--lang en]
 //
 // --wait   Sekunden bis zum Screenshot (bzw. bis zur Tasteneingabe)
 // --keys   Tasten, die danach getippt werden; {Enter}, {Space} usw. in Klammern
 // --after  Sekunden zwischen Tasteneingabe und Screenshot
 // --page   ganze Seite statt nur des Spectrum-Bilds
+// --lang   Sprache der Seite (de oder en) statt der des Browsers
 import { chromium } from 'playwright-core';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -27,6 +28,7 @@ const after = Number(opt('after', 1));
 const keys = opt('keys', '');
 const base = opt('url', process.env.ZXLAB_URL || 'http://127.0.0.1:8040/');
 const wholePage = flag('page');
+const lang = opt('lang', '');
 const program = args[0];
 if (!program) {
   console.error('Aufruf: node tools/shot.mjs <programm> [--wait s] [--keys text] [--after s] [--out datei.png] [--page]');
@@ -55,7 +57,7 @@ try {
   page.on('pageerror', (e) => console.error('Seitenfehler:', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.error('Konsole:', m.text()); });
   page.on('dialog', (d) => { console.error('Dialog:', d.message()); d.dismiss(); });
-  await page.goto(base + '?autostart#' + encodeURIComponent(program));
+  await page.goto(base + '?autostart' + (lang ? '&lang=' + lang : '') + '#' + encodeURIComponent(program));
   const canvas = page.locator('#jsspeccy canvas');
   await canvas.waitFor({ timeout: 10000 });
   await sleep(wait);

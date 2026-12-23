@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Schreibt web/tapes/index.json: die Programmliste fuer die Emulator-Seite.
 
-Prueft dabei die Namen auf den Kassetten: Der Schnell-Lader von JSSpeccy 3.2 scheitert
-im 48K-Modus an Namen ab 8 Zeichen ("5 Out of screen" statt des Programms). Das echte
-ROM hat damit kein Problem; der Name ist aber nur Zierde, also halten wir ihn kurz.
+Prueft dabei, ob die Umgehung aus tools/jsspeccy_fix.py aktiv ist, sobald eine Kassette
+einen Namen mit mehr als 7 Zeichen traegt: Ohne sie scheitert das Sofort-Laden von
+JSSpeccy 3.2 im 48K-Modus an solchen Kassetten ("5 Out of screen" statt des Programms).
 """
 import json
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,8 +65,8 @@ def main():
         json.dump({"programs": programs}, f, indent=1)
     os.replace(tmp, os.path.join(OUT, "index.json"))
     print(f"index.json: {len(programs)} Programm(e)", file=sys.stderr)
-    if bad:
-        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht (siehe Kopf von tools/manifest.py).")
+    if bad and subprocess.run([sys.executable, os.path.join(ROOT, "tools", "jsspeccy_fix.py"), "--check"]).returncode:
+        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht. Abhilfe: python3 tools/jsspeccy_fix.py")
 
 
 if __name__ == "__main__":

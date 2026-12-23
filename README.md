@@ -12,7 +12,8 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 
 - **A page with the emulator** ([JSSpeccy 3](https://github.com/gasman/jsspeccy3)), a list of
   your programs and a small IDE for BASIC. Save, and the program is converted to a tape and
-  started in the emulator.
+  started in the emulator. The page speaks English and German (switch in the header), lets you
+  pick the model (48K, 128K, Pentagon) and delete programs; deleted sources go to `trash/`.
 - **An instant syntax check that follows the 48K ROM.** Keywords are entered through
   suggestions: type `L` and you are offered `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`; type `E`
   and only `LET` remains. Suggestions depend on the position in the line (after `IF a=1` a `t`
@@ -128,11 +129,15 @@ translation.
 
 ## Known limits
 
-- The page and its messages are in German.
-- JSSpeccy 3.2 fails to fast-load tapes whose name in the tape header has eight or more
-  characters in 48K mode ("5 Out of screen"). The real ROM loads them. zxlab therefore keeps
-  tape names to seven characters; `make` stops if one is longer. The cause inside JSSpeccy is
-  not known.
+- The syntax check follows the 48K ROM whichever model is selected; the two extra keywords
+  of 128 BASIC (`PLAY`, `SPECTRUM`) are refused.
+- JSSpeccy 3.2 has a bug that breaks its instant tape loading: when it reads its own loader
+  snapshots it takes the "CPU halted" flag from the wrong byte, believes the CPU is halted
+  and resumes one byte off after the first interrupt. The visible results are garbage behind
+  "Program: name" and, in 48K mode, "5 Out of screen" for tapes whose name has eight or more
+  characters. `setup.sh` works around it by adding one padding byte to each loader snapshot;
+  `tools/jsspeccy_fix.py` has the details. In an unpatched JSSpeccy such tapes still fail,
+  which is why the demo tapes have short names.
 - Keywords cannot be used as variable names (`in`, `to`, `at`, `pi` ...): the converter always
   reads them as keywords. The editor says so.
 - Tested with Chromium. The emulator needs a click before it plays sound.

@@ -4,7 +4,7 @@
 im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird erst mit ENTER
 übernommen, und nur, wenn das ROM des Spectrum sie annehmen würde.
 
-![Die zxlab-Seite: links der Emulator, rechts Programmliste und BASIC-Editor](docs/zxlab.png)
+![Die zxlab-Seite: links der Emulator, rechts Programmliste und BASIC-Editor](docs/zxlab.de.png)
 
 *English version: [README.md](README.md)*
 
@@ -12,7 +12,9 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 
 - **Eine Seite mit dem Emulator** ([JSSpeccy 3](https://github.com/gasman/jsspeccy3)), einer
   Liste der eigenen Programme und einer kleinen IDE für BASIC. Speichern wandelt das Programm
-  in eine Kassette um und startet es im Emulator.
+  in eine Kassette um und startet es im Emulator. Die Seite gibt es deutsch und englisch
+  (Umschalter im Kopf), das Modell ist wählbar (48K, 128K, Pentagon), Programme lassen sich
+  löschen; gelöschte Quellen wandern nach `trash/`.
 - **Eine Sofort-Syntaxprüfung nach den Regeln des 48K-ROM.** Schlüsselwörter kommen über
   Vorschläge: Nach `L` erscheinen `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`, nach `E` bleibt nur
   `LET`. Die Vorschläge richten sich nach der Stelle in der Zeile (nach `IF a=1` bietet `t` nur
@@ -132,11 +134,16 @@ eine Übersetzung.
 
 ## Bekannte Grenzen
 
-- Die Seite und ihre Meldungen sind deutsch.
-- JSSpeccy 3.2 lädt im 48K-Modus Kassetten nicht schnell, deren Name im Kassettenkopf acht
-  oder mehr Zeichen hat („5 Out of screen“). Das echte ROM lädt sie. zxlab hält Kassettennamen
-  deshalb bei sieben Zeichen; `make` bricht ab, wenn einer länger ist. Die Ursache in JSSpeccy
-  ist nicht geklärt.
+- Die Syntaxprüfung folgt dem 48K-ROM, egal welches Modell gewählt ist; die zwei zusätzlichen
+  Schlüsselwörter des 128-BASIC (`PLAY`, `SPECTRUM`) lehnt sie ab.
+- JSSpeccy 3.2 hat einen Fehler, der sein Sofort-Laden von Kassetten stört: Beim Einlesen
+  der eigenen Lade-Schnappschüsse nimmt es das Flag „CPU angehalten“ aus dem falschen Byte,
+  hält die CPU für angehalten und setzt nach dem ersten Interrupt ein Byte neben der Spur
+  fort. Sichtbar wird das als Müll hinter „Program: name“ und, im 48K-Modus, als „5 Out of
+  screen“ bei Kassetten mit Namen ab acht Zeichen. `setup.sh` umgeht das mit einem Füllbyte in
+  jedem Lade-Schnappschuss; `tools/jsspeccy_fix.py` beschreibt die Einzelheiten. In einem
+  unveränderten JSSpeccy scheitern solche Kassetten weiterhin, deshalb heißen die Kassetten
+  des Demos kurz.
 - Schlüsselwörter gehen nicht als Variablennamen (`in`, `to`, `at`, `pi` ...): Der Konverter
   liest sie immer als Schlüsselwort. Der Editor weist darauf hin.
 - Getestet mit Chromium. Der Emulator braucht einen Klick, bevor er Ton ausgibt.

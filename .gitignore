@@ -10,6 +10,7 @@
 /web/tapes/
 /web/video/
 /dist/
+/trash/
 __pycache__/
 # licensed brand font: must never be published (see NOTICE.md)
 *.woff2

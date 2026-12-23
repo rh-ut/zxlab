@@ -7,10 +7,14 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   (sjasmplus; endet mit `INCLUDE "lib/tape.inc"` und `MAKE_TAPE "name", first, last, entry`).
   Jeder Basisname nur einmal. Kein Umlaut im Spectrum-Zeichensatz.
 - Bauen: `make` schreibt `web/tapes/*.tap` und `index.json`. Listing und Symbole in `build/`.
-- Kassettennamen (der Name im Kopf der .tap, nicht der Dateiname) hoechstens 7 Zeichen: Ab 8
-  scheitert der Schnell-Lader von JSSpeccy 3.2 im 48K-Modus mit "5 Out of screen". Das echte ROM
-  laedt solche Kassetten; die Ursache in JSSpeccy ist nicht geklaert. `make` kuerzt BASIC-Namen
-  selbst, `tools/manifest.py` bricht bei zu langen Namen ab.
+- JSSpeccy 3.2 hat einen Fehler beim Sofort-Laden von Kassetten: Es liest in seinen
+  Lade-Schnappschuessen das HALT-Flag drei Byte zu weit hinten (runtime/snapshot.js, Offset 37 statt
+  34), haelt die CPU faelschlich fuer angehalten und setzt nach dem ersten Interrupt ein Byte neben
+  der Spur fort. Folgen: Muell hinter "Program: name", und Kassettennamen ab 8 Zeichen enden im
+  48K-Modus in "5 Out of screen". `tools/jsspeccy_fix.py` (von setup.sh aufgerufen) haengt dazu ein
+  Nullbyte an den Z80R-Block jedes Schnappschusses in `web/jsspeccy/tapeloaders/`. Ohne die
+  Umgehung bricht `tools/manifest.py` bei Kassettennamen ueber 7 Zeichen ab. Die Kassetten des
+  Demos heissen bewusst kurz (ut26, ut26en), damit sie auch in einem unveraenderten JSSpeccy laden.
 - Pruefen im Browser-Emulator: `node tools/shot.mjs <name> [--wait s] [--keys "text{Enter}"] [--page]`
   schreibt `build/<name>.png`. Immer ansehen, bevor etwas als fertig gilt.
 - Pruefen im Zeitraffer (nur Maschinencode): `tools/venv/bin/python tools/film.py <name> --sheet
@@ -21,7 +25,14 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
 - Mini-IDE in der Seite: der Nutzer bearbeitet `src/*.bas` selbst im Browser
   (`PUT /api/source/<name>.bas` in `tools/serve.py` speichert und baut). Vor dem Aendern
   einer .bas-Datei also den aktuellen Stand lesen. `.asm` ist dort absichtlich nur lesbar
-  (INCBIN koennte Dateien des Rechners in eine Kassette packen).
+  (INCBIN koennte Dateien des Rechners in eine Kassette packen). Loeschen in der Liste
+  (`DELETE /api/source/...`) verschiebt die Quelle nach `trash/`, nichts geht verloren.
+- Die Seite ist zweisprachig (Deutsch/Englisch, Umschalter im Kopf): Texte in `STR` in
+  `web/index.html`, Meldungen der Syntaxpruefung als `T(deutsch, englisch)` in `web/basic.mjs`,
+  Servermeldungen in `tools/serve.py`. Neue Texte immer in beiden Sprachen. Die Tests
+  (`tests/difftest.py`) verlassen sich auf den deutschen Wortlaut als Standard.
+- Das Modell (48K, 128K, Pentagon) waehlt man im Kopf der Seite; die Syntaxpruefung folgt
+  immer dem 48K-ROM. `?machine=128` und `?lang=en` in der URL helfen beim Testen.
 - Server: `make serve` (127.0.0.1:8040). Laeuft er als Dienst, nach Aenderungen an
   `tools/serve.py` neu starten (`systemctl --user restart zxlab`).
 - Fremde Teile liegen nicht im Repository: `./setup.sh` laedt JSSpeccy (nach `web/jsspeccy/`) und baut

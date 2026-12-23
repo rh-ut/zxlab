@@ -22,8 +22,9 @@ source at a pinned version and verifies a checksum.
 | sjasmplus 1.24.1, the assembler | aprisobal and contributors | BSD-3-Clause; bundles Lua and other parts under their own licences | https://github.com/z00m128/sjasmplus |
 | zmakebas, BASIC text to .tap | Russell Marks | public domain | https://github.com/z00m128/zmakebas (commit 667090f) |
 
-JSSpeccy is installed unchanged into `web/jsspeccy/` (only its source map is left out); its
-licence text is copied along.
+JSSpeccy is installed into `web/jsspeccy/` on your machine with its licence text. Two things
+differ from the release: its source map is left out, and one padding byte is added to each of
+its loader snapshots in `tapeloaders/` to work around a loading bug (`tools/jsspeccy_fix.py`).
 
 **Spectrum ROMs.** The JSSpeccy release contains images of the Sinclair ZX Spectrum ROMs.
 These are copyright Amstrad. In 1999 Amstrad stated that emulator authors may distribute
