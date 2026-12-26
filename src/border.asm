@@ -58,9 +58,9 @@ rainbow:
         out ($FE),a             ; border black, matching BORDCR
         ret                     ; back to BASIC
 
-text:   db 22,8,5, 16,6, "Z80-ASSEMBLER LAEUFT!"
-        db 22,10,4, 16,5, "sjasmplus -> .tap -> zxlab"
-        db 22,13,8, 16,7, 18,1, " Taste druecken ", 18,0
+text:   db 22,8,5, 16,6, "Z80 ASSEMBLER RUNNING!"
+        db 22,10,3, 16,5, "sjasmplus -> .tap -> zxlab"
+        db 22,13,8, 16,7, 18,1, " Press any key ", 18,0
         db $FF
 
 code_end:

@@ -13,7 +13,7 @@ PY=$SRC/tools/venv/bin/python
 cd "$SRC"
 
 FILES=(
-  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile setup.sh .gitignore .gitattributes
+  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile start.sh setup.sh .gitignore .gitattributes
   start.cmd setup.cmd serve.cmd build.cmd tools/findpy.cmd
   src/hello.bas src/border.asm src/ut26.asm src/ut26de.asm src/ut26/intro.asm src/lib/tape.inc
   assets/ut26/README.md assets/ut26/logo.svg assets/ut26/logo-3200.png
@@ -34,7 +34,10 @@ for f in "${FILES[@]}"; do
   cp -p "$f" "$DST/$f"
 done
 # Private Anspielung im Begruessungstext
-sed -i 's/Hallo aus dem zxlab (NUC)/  Hallo aus dem zxlab  /' "$DST/src/hello.bas"
+sed -i 's/Hello from zxlab (NUC)/   Hello from zxlab   /' "$DST/src/hello.bas"
+if grep -q 'NUC' "$DST/src/hello.bas" || ! grep -q '"   Hello from zxlab   "' "$DST/src/hello.bas"; then
+  echo "export: der Gruss in src/hello.bas ist nicht der erwartete, bitte die Ersetzung anpassen" >&2; exit 1
+fi
 
 # Daten des Demos mit der freien Schrift (die Hausschrift liegt im Ziel nicht vor)
 "$PY" "$DST/tools/ut26_assets.py" >/dev/null

@@ -237,15 +237,28 @@ def is_zxlab(url):
         return False
 
 
+def open_page(url):
+    """Zeigt die Seite im Browser. Ohne Desktop (Linux ueber SSH, ein Rechner ohne Bildschirm)
+    wuerde Python einen Textbrowser im Terminal starten oder nichts tun: dann nur die Adresse nennen."""
+    desktop = (os.name == "nt" or sys.platform == "darwin"
+               or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if not desktop:
+        print(f"zxlab: no desktop here, please open {url} in a browser yourself / "
+              f"kein Desktop: {url} bitte selbst im Browser oeffnen", flush=True)
+        return
+    import webbrowser
+    webbrowser.open(url)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     port = int(args[0]) if args else 8040
     host = args[1] if len(args) > 1 else "127.0.0.1"
     if not os.path.isdir(os.path.join(WEB, "jsspeccy")):
         sys.exit("zxlab: The emulator is missing. Please run the setup first "
-                 "(setup.cmd on Windows, ./setup.sh elsewhere).\n"
+                 "(start.cmd or setup.cmd on Windows, ./start.sh or ./setup.sh elsewhere).\n"
                  "zxlab: Der Emulator fehlt noch. Bitte zuerst das Setup ausfuehren "
-                 "(setup.cmd unter Windows, sonst ./setup.sh).")
+                 "(start.cmd oder setup.cmd unter Windows, sonst ./start.sh oder ./setup.sh).")
     handler = functools.partial(Handler, directory=WEB)
     try:
         httpd = Server((host, port), handler)
@@ -253,9 +266,8 @@ def main():
         url = f"http://{host}:{port}/"
         if "--open" in sys.argv and is_zxlab(url):
             # Ein zweiter Doppelklick: der Server laeuft schon, also nur die Seite zeigen
-            import webbrowser
-            print(f"zxlab: already running, opening {url}")
-            webbrowser.open(url)
+            print(f"zxlab: already running, opening {url}", flush=True)
+            open_page(url)
             return
         sys.exit(f"zxlab: port {port} is not available / Port {port} ist nicht frei ({error}).\n"
                  f"       Is the server running already? / Laeuft der Server schon?")
@@ -263,8 +275,7 @@ def main():
         url = f"http://{host}:{port}/"
         print(f"zxlab: {url}  ({WEB})", flush=True)
         if "--open" in sys.argv:
-            import webbrowser
-            threading.Timer(0.5, webbrowser.open, [url]).start()
+            threading.Timer(0.5, open_page, [url]).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
