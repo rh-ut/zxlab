@@ -36,10 +36,11 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   Servermeldungen in `tools/serve.py`. Neue Texte immer in beiden Sprachen. Englisch ist der
   Standard (Wunsch des Nutzers): in der Seite, solange niemand umschaltet (die Sprache des
   Browsers zaehlt nicht), bei Server (`X-Zxlab-Lang: de` fuer Deutsch), Build und bascheck
-  (`ZXLAB_LANG=de`), und in allem, was Werkzeuge ausgeben. Kommentare und Titel in den
-  Beispielen unter `src/` sind englisch; was die Beispiele auf dem Spectrum anzeigen, ist noch
-  deutsch. Die Tests (`tests/difftest.py`) pruefen am deutschen Wortlaut und verlangen ihn
-  selbst (`ZXLAB_LANG=de`).
+  (`ZXLAB_LANG=de`), und in allem, was Werkzeuge ausgeben. Die Beispiele unter `src/` sind
+  englisch: Kommentare, Titel und was sie auf dem Spectrum anzeigen; deutsch ist nur das Intro
+  `ut26de`. Die Kommentare in den Werkzeugen und in `src/ut26/intro.asm` bleiben deutsch
+  (Entscheidung des Nutzers). Die Tests (`tests/difftest.py`) pruefen am deutschen Wortlaut und
+  verlangen ihn selbst (`ZXLAB_LANG=de`).
 - Leitlinie des Nutzers fuer die Installation: sie soll fuer wenig erfahrene Menschen so einfach
   wie moeglich sein. Unter Windows ist das `start.cmd`: ein Doppelklick sucht Python (und bietet
   die Installation ueber winget an), holt beim ersten Mal Emulator und Assembler, startet den
@@ -134,5 +135,14 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   dort nennt jede Datei einzeln: neue Dateien eintragen, sonst fehlen sie im Paket; nur eigene Dateien,
   Daten mit freier Schrift neu erzeugt, Pruefung auf private Spuren). Nichts davon veroeffentlichen,
   ohne dass der Nutzer es ausdruecklich freigibt.
+- Git: Der Nutzer will seine eigene E-Mail-Adresse nicht in der Historie. Commits tragen seinen
+  Namen und die Noreply-Adresse seines GitHub-Kontos. Pull Requests nicht ueber die GitHub-Seite
+  und nicht mit `gh pr merge` zusammenfuehren, solange im Konto nicht "Keep my email addresses
+  private" eingeschaltet ist: GitHub schreibt sonst die Hauptadresse des Kontos in den
+  Merge-Commit (so bei Pull Request 1 geschehen; `main` wurde deshalb am 26.12.2026 neu
+  geschrieben, wer noch den alten Stand hat, setzt sein `main` auf `origin/main` zurueck, statt
+  zu mergen). Stattdessen lokal mit `git merge --no-ff` zusammenfuehren und pushen; der
+  Merge-Commit traegt dabei als Autor und Committer die Projektadresse, die in den vorhandenen
+  Merge-Commits steht (`git log --merges -1 --format=%ae main`).
 - Dateien in `src/` koennen vom Nutzer stammen (er legt Programme in der IDE an). Nichts loeschen,
   was man nicht selbst in dieser Sitzung angelegt hat.

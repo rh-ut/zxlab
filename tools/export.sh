@@ -34,7 +34,10 @@ for f in "${FILES[@]}"; do
   cp -p "$f" "$DST/$f"
 done
 # Private Anspielung im Begruessungstext
-sed -i 's/Hallo aus dem zxlab (NUC)/  Hallo aus dem zxlab  /' "$DST/src/hello.bas"
+sed -i 's/Hello from zxlab (NUC)/   Hello from zxlab   /' "$DST/src/hello.bas"
+if grep -q 'NUC' "$DST/src/hello.bas" || ! grep -q '"   Hello from zxlab   "' "$DST/src/hello.bas"; then
+  echo "export: der Gruss in src/hello.bas ist nicht der erwartete, bitte die Ersetzung anpassen" >&2; exit 1
+fi
 
 # Daten des Demos mit der freien Schrift (die Hausschrift liegt im Ziel nicht vor)
 "$PY" "$DST/tools/ut26_assets.py" >/dev/null
