@@ -3,11 +3,11 @@
 //
 //   node tools/bascheck.mjs datei.bas [...]     Fehler anzeigen, Exit 1 bei Fehlern
 //   node tools/bascheck.mjs --lines             je Zeile von stdin ein JSON-Urteil (fuer die Tests)
-//   ZXLAB_LANG=en node tools/bascheck.mjs ...   Meldungen englisch
+//   ZXLAB_LANG=de node tools/bascheck.mjs ...   Meldungen deutsch statt englisch
 import { readFileSync } from 'node:fs';
 import { checkLine, checkProgram, compactBytes, setLanguage } from '../web/basic.mjs';
 
-setLanguage(process.env.ZXLAB_LANG);      // 'en' fuer englische Meldungen, sonst deutsch
+setLanguage(process.env.ZXLAB_LANG);      // 'de' fuer deutsche Meldungen, sonst englisch
 
 const args = process.argv.slice(2);
 if (args[0] === '--lines') {

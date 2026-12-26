@@ -37,15 +37,30 @@ if (!program) {
 const out = opt('out', join('build', program + '.png'));
 
 // Den Browser nehmen, den Playwright schon heruntergeladen hat (neueste Version).
+// Playwright legt ihn je nach System woanders ab; PLAYWRIGHT_BROWSERS_PATH geht vor.
+function browserCache() {
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (process.platform === 'win32') {
+    return join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'ms-playwright');
+  }
+  if (process.platform === 'darwin') return join(homedir(), 'Library', 'Caches', 'ms-playwright');
+  return join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'ms-playwright');
+}
+
 function findBrowser() {
   if (process.env.ZXLAB_CHROMIUM) return process.env.ZXLAB_CHROMIUM;
-  const cache = join(homedir(), '.cache', 'ms-playwright');
+  const cache = browserCache();
+  const number = (d) => Number(d.split('-').pop()) || 0;
   const dirs = existsSync(cache)
-    ? readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse()
+    ? readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort((a, b) => number(b) - number(a))
     : [];
+  const program = process.platform === 'win32' ? 'chrome-headless-shell.exe' : 'chrome-headless-shell';
   for (const d of dirs) {
-    const exe = join(cache, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-    if (existsSync(exe)) return exe;
+    // darin ein Ordner je System: chrome-headless-shell-linux64, -win64, -mac-arm64 ...
+    for (const sub of readdirSync(join(cache, d))) {
+      const exe = join(cache, d, sub, program);
+      if (existsSync(exe)) return exe;
+    }
   }
   throw new Error('Kein Chromium unter ' + cache + ' gefunden (ZXLAB_CHROMIUM setzen).');
 }

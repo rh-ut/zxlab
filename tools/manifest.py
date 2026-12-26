@@ -62,7 +62,7 @@ def main():
         tape = os.path.join(OUT, name + ".tap")
         if ext not in LANGS or not os.path.exists(tape):
             continue
-        bad += [f"{name}.tap: Kassettenname \"{n}\" hat mehr als 7 Zeichen"
+        bad += [f"{name}.tap: tape name \"{n}\" has more than 7 characters"
                 for n in tape_names(tape) if len(n) > 7]
         programs.append({
             "name": name,
@@ -78,9 +78,9 @@ def main():
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"programs": programs}, f, indent=1)
     patiently(os.replace, tmp, os.path.join(OUT, "index.json"))
-    print(f"index.json: {len(programs)} Programm(e)", file=sys.stderr)
+    print(f"index.json: {len(programs)} program(s)", file=sys.stderr)
     if bad and subprocess.run([sys.executable, os.path.join(ROOT, "tools", "jsspeccy_fix.py"), "--check"]).returncode:
-        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht. Abhilfe: tools/jsspeccy_fix.py mit Python starten")
+        sys.exit("\n".join(bad) + "\nJSSpeccy does not load such tapes. To fix that, run tools/jsspeccy_fix.py with Python")
 
 
 if __name__ == "__main__":

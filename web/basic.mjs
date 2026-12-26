@@ -10,8 +10,8 @@
 
 // Meldungen gibt es deutsch und englisch. T(de, en) waehlt beim Aufruf, die
 // Sprache laesst sich also jederzeit umstellen.
-let language = 'de';
-export function setLanguage(lang) { language = lang === 'en' ? 'en' : 'de'; }
+let language = 'en';
+export function setLanguage(lang) { language = lang === 'de' ? 'de' : 'en'; }
 const T = (de, en) => (language === 'en' ? en : de);
 
 // ---------------------------------------------------------------- Tokens

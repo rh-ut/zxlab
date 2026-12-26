@@ -8,7 +8,7 @@
                                        wandert nach trash/, die Kassette wird entfernt
                                        -> JSON {ok, log, trash}
 
-Meldungen kommen deutsch oder, mit dem Kopf "X-Zxlab-Lang: en", englisch.
+Meldungen kommen englisch oder, mit dem Kopf "X-Zxlab-Lang: de", deutsch.
 
 Schreiben geht nur fuer BASIC: der Umwandler (tools/bas2tap.py) liest blossen Text.
 Der Assembler koennte per INCBIN beliebige Dateien des Rechners in eine Kassette
@@ -54,7 +54,7 @@ def unprintable(text):
     return None
 
 
-def build(name, lang="de"):
+def build(name, lang="en"):
     """Baut eine Kassette (name) und danach die Programmliste. Liefert (ok, Meldungen)."""
     cmd = [sys.executable, os.path.join(ROOT, "tools", "build.py"), name or "--manifest"]
     # ZXLAB_LANG: Sprache der Meldungen. Die Ausgabe kommt als UTF-8, auch unter Windows.
@@ -118,16 +118,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         match = SOURCE_URL.match(path)
         if not match:
-            return self.reply(404, "unbekannt\n", "text/plain; charset=utf-8")
+            return self.reply(404, "unknown\n", "text/plain; charset=utf-8")
         try:
             with open(os.path.join(SRC, f"{match[1]}.{match[2]}"), encoding="utf-8") as f:
                 text = f.read()
         except FileNotFoundError:
-            return self.reply(404, "nicht gefunden\n", "text/plain; charset=utf-8")
+            return self.reply(404, "not found\n", "text/plain; charset=utf-8")
         self.reply(200, text, "text/plain; charset=utf-8")
 
     def lang(self):
-        return "en" if self.headers.get("X-Zxlab-Lang", "").lower().startswith("en") else "de"
+        return "de" if self.headers.get("X-Zxlab-Lang", "").lower().startswith("de") else "en"
 
     def foreign(self):
         """Nur die eigene Seite darf schreiben und loeschen, keine fremde Website im selben Browser."""
@@ -215,21 +215,50 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply_json(200, ok=ok, saved=True, log=log)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # Unter Windows heisst SO_REUSEADDR: ein zweiter Server darf denselben Port belegen, und
+    # keiner merkt es. Dort also abschalten und den Port ausdruecklich fuer sich verlangen.
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            import socket
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def is_zxlab(url):
+    """Antwortet unter url schon ein zxlab-Server?"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "tapes/index.json", timeout=3) as response:
+            return "programs" in json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return False
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     port = int(args[0]) if args else 8040
     host = args[1] if len(args) > 1 else "127.0.0.1"
     if not os.path.isdir(os.path.join(WEB, "jsspeccy")):
-        sys.exit("zxlab: Der Emulator fehlt noch. Bitte zuerst das Setup ausfuehren "
-                 "(setup.cmd unter Windows, sonst ./setup.sh).\n"
-                 "zxlab: The emulator is missing. Please run the setup first "
-                 "(setup.cmd on Windows, ./setup.sh elsewhere).")
+        sys.exit("zxlab: The emulator is missing. Please run the setup first "
+                 "(setup.cmd on Windows, ./setup.sh elsewhere).\n"
+                 "zxlab: Der Emulator fehlt noch. Bitte zuerst das Setup ausfuehren "
+                 "(setup.cmd unter Windows, sonst ./setup.sh).")
     handler = functools.partial(Handler, directory=WEB)
     try:
-        httpd = http.server.ThreadingHTTPServer((host, port), handler)
+        httpd = Server((host, port), handler)
     except OSError as error:
-        sys.exit(f"zxlab: Port {port} ist nicht frei / port {port} is not available ({error}).\n"
-                 f"       Laeuft der Server schon? / Is the server running already?")
+        url = f"http://{host}:{port}/"
+        if "--open" in sys.argv and is_zxlab(url):
+            # Ein zweiter Doppelklick: der Server laeuft schon, also nur die Seite zeigen
+            import webbrowser
+            print(f"zxlab: already running, opening {url}")
+            webbrowser.open(url)
+            return
+        sys.exit(f"zxlab: port {port} is not available / Port {port} ist nicht frei ({error}).\n"
+                 f"       Is the server running already? / Laeuft der Server schon?")
     with httpd:
         url = f"http://{host}:{port}/"
         print(f"zxlab: {url}  ({WEB})", flush=True)

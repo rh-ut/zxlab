@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt src/ut26/assets_de.inc und assets_en.inc fuer das untrouble-Intro (ut26, ut26en).
+"""Erzeugt src/ut26/assets_de.inc und assets_en.inc fuer das untrouble-Intro (ut26 englisch, ut26de deutsch).
 
 Aus assets/ut26/ (Logo von untrouble.de und eine Schrift) werden Spectrum-Daten:
 das Logo als Bitmap, drei Schriftgroessen als Glyphentabellen (nur die Zeichen, die
@@ -487,7 +487,7 @@ def build(lang, preview=None):
     o += ["", "; Kassettenkopf (Flag, Typ 3 = Bytes, Name, Laenge, Start, -, Pruefsumme)", "tape_header:", db(head + [chk], 19)]
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:     # LF, auch unter Windows
         f.write("\n".join(o) + "\n")
     size = sum(len(l.split("db ")[1].split(";")[0].split(",")) for l in o if l.strip().startswith("db "))
     print(f"{os.path.relpath(out_path, ROOT)}: rund {size} Byte; Schriften " +

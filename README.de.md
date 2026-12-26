@@ -26,8 +26,8 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 - **Werkzeuge zum Prüfen ohne echten Spectrum**: `tools/shot.mjs` fotografiert den laufenden
   Emulator; `tools/film.py` lässt Maschinencode in einem Simulator laufen und schreibt
   Einzelbilder, Kontaktbögen, WAV oder ein bildgenaues MP4 mit Border-Streifen und Ton.
-- **Ein Demo**, `ut26`: ein Zwei-Minuten-Intro für den 48K auf Deutsch (`ut26`) und Englisch
-  (`ut26en`). Siehe unten.
+- **Ein Demo**, `ut26`: ein Zwei-Minuten-Intro für den 48K auf Englisch (`ut26`) und Deutsch
+  (`ut26de`). Siehe unten.
 
 ## Schnellstart
 
@@ -39,17 +39,29 @@ aus seinem Quelltext gebaut):
     ./setup.sh        # lädt den Emulator, baut den Assembler
     make serve        # http://127.0.0.1:8040/
 
-**Windows** braucht nur [Python 3](https://www.python.org/downloads/): kein WSL, keinen
-Compiler. Die Dateien mit `git clone` oder als ZIP von GitHub holen, dann in diesem Ordner:
+**Windows**, der kurze Weg: die Dateien als ZIP von GitHub holen (Code, Download ZIP),
+entpacken und **`start.cmd`** doppelt anklicken. Die Datei sucht Python 3 und bietet an, es
+zu installieren, falls es fehlt, lädt beim ersten Mal den Emulator und den Assembler, startet
+dann den Server und öffnet die Seite. Später startet derselbe Doppelklick nur noch die Seite.
+Windows fragt unter Umständen nach, ob eine Datei aus dem Internet wirklich laufen soll: das
+ist die Frage, die man bejaht. Das Fenster bleibt offen, solange man die Seite benutzt.
+
+Windows braucht nichts außer [Python 3](https://www.python.org/downloads/): kein WSL, keinen
+Compiler. Die einzelnen Schritte gibt es auch:
 
     setup.cmd         # lädt den Emulator und den Assembler
     serve.cmd         # startet den Server und öffnet http://127.0.0.1:8040/
+    build.cmd         # was dieser Text `make` nennt
 
-Beides geht auch per Doppelklick. Wo dieser Text `make` nennt, steht unter Windows `build.cmd`.
+In der PowerShell heißt es `.\setup.cmd`. In Skripten besser Python direkt aufrufen:
+`python tools\setup.py`, `python tools\build.py`, `python tools\serve.py`.
 
 Node.js ist überall optional (es ergänzt den Build um die Syntaxprüfung; Screenshots brauchen
-Node.js 20 oder neuer). Entwickelt und getestet unter Linux Mint 22. macOS ist ungetestet. Der
-Weg unter Windows nutzt denselben Python-Code, lief aber noch nicht auf einem echten Windows.
+Node.js 20 oder neuer). Entwickelt unter Linux Mint 22, gelaufen dort und unter Windows 11
+(Python 3.13, mit und ohne Node.js): Setup, Build, Server, die Seite mit ihrem Editor und die
+Werkzeuge weiter unten. macOS ist ungetestet. Unter Windows noch nicht ausprobiert: die
+Installation von Python aus `start.cmd` auf einem Rechner ohne Python, und das Python aus dem
+Microsoft Store.
 
 Das Setup lädt zwei Dinge nach, die bewusst nicht in diesem Repository liegen, jeweils von
 der Originalquelle, in fester Version und mit Prüfsumme: JSSpeccy 3.2 (bringt die ROM-Abbilder
@@ -114,7 +126,9 @@ mit zmakebas, dem C-Programm, aus dem er übertragen wurde, an rund 46.000 Texte
     ./setup.sh --dev   # Python-venv mit SkoolKit usw. und zmakebas als Vergleich
     make test
 
-Die Tests liefen bisher nur unter Linux.
+Unter Windows: `python tools\setup.py --dev`, dann
+`tools\venv\Scripts\python tests\difftest.py 20000 1`. Der ROM-Test läuft auch dort; der
+Vergleich mit zmakebas braucht einen C-Compiler und bleibt Linux überlassen.
 
 Geprüft wird nur die Syntax. Eine fehlende Variable oder ein `GO TO` ins Leere meldet
 weiterhin erst der Spectrum, zur Laufzeit.
@@ -128,7 +142,8 @@ stecken in der Python-Fassung.
     tools/venv/bin/python tools/film.py ut26 --sheet build/bogen.png --at 5,20,40,100
     tools/venv/bin/python tools/film.py ut26 --seconds 120 --mp4 build/ut26.mp4
 
-Unter Windows heißt das Python des venv `tools\venv\Scripts\python`. `film.py` arbeitet mit
+Unter Windows heißt das Python des venv `tools\venv\Scripts\python`; beide Werkzeuge laufen
+dort. `film.py` arbeitet mit
 Maschinencode-Kassetten. Es legt den Code direkt in den Speicher,
 prüft also nicht, ob die Kassette lädt; das tut `shot.mjs`. Die Verzögerungen durch die ULA
 (Contention) sind nicht nachgebildet, Border-Effekte können daher ein paar Punkte anders

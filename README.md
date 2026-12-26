@@ -25,7 +25,7 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 - **Tools to check your work without a real Spectrum**: `tools/shot.mjs` takes a screenshot of
   the running emulator; `tools/film.py` runs a machine code program in a simulator and writes
   single frames, contact sheets, a WAV or a frame-exact MP4 with border stripes and beeper sound.
-- **A demo**, `ut26`: a two-minute intro for the 48K in German (`ut26`) and English (`ut26en`).
+- **A demo**, `ut26`: a two-minute intro for the 48K in English (`ut26`) and German (`ut26de`).
   See below.
 
 ## Quick start
@@ -38,17 +38,28 @@ its source):
     ./setup.sh        # fetches the emulator, builds the assembler
     make serve        # http://127.0.0.1:8040/
 
-**Windows** needs only [Python 3](https://www.python.org/downloads/): no WSL, no compiler.
-Get the files with `git clone` or as a ZIP from GitHub, then in that folder:
+**Windows**, the short way: get the files as a ZIP from GitHub (Code, Download ZIP), unpack
+them and double-click **`start.cmd`**. It looks for Python 3 and offers to install it if it
+is missing, fetches the emulator and the assembler the first time, then starts the server
+and opens the page. Later the same double click just starts the page. Windows may ask
+whether you really want to run a file from the internet: that is the question to say yes to.
+Leave the window open while you use the page.
+
+Windows needs nothing but [Python 3](https://www.python.org/downloads/): no WSL, no compiler.
+The single steps are there as well:
 
     setup.cmd         # fetches the emulator and the assembler
     serve.cmd         # starts the server and opens http://127.0.0.1:8040/
+    build.cmd         # what this text calls `make`
 
-Both can be started with a double click as well. Where this text says `make`, use `build.cmd`.
+In PowerShell write `.\setup.cmd`. In scripts, call Python directly: `python tools\setup.py`,
+`python tools\build.py`, `python tools\serve.py`.
 
 Node.js is optional everywhere (it adds the syntax check to the build; screenshots need
-Node.js 20 or newer). Developed and tested on Linux Mint 22. macOS is untested. The Windows
-path uses the same Python code, but has not been run on a real Windows machine yet.
+Node.js 20 or newer). Developed on Linux Mint 22 and run there and on Windows 11 (Python
+3.13, with and without Node.js): setup, build, server, the page with its editor, and the
+tools below. macOS is untested. Not tried on Windows yet: installing Python from `start.cmd`
+on a machine without it, and the Python from the Microsoft Store.
 
 The setup downloads two things that are deliberately not part of this repository, each from
 its original source, at a pinned version and with a checksum: JSSpeccy 3.2 (which bundles the
@@ -111,7 +122,9 @@ was ported from, on some 46,000 texts per run.
     ./setup.sh --dev   # Python venv with SkoolKit etc., and zmakebas as the reference
     make test
 
-The tests have been run on Linux only.
+On Windows: `python tools\setup.py --dev`, then
+`tools\venv\Scripts\python tests\difftest.py 20000 1`. The ROM test runs there too; the
+comparison with zmakebas needs a C compiler and is left to Linux.
 
 Only the syntax is checked. A missing variable or a `GO TO` into nowhere is still reported by
 the Spectrum itself, at run time.
@@ -125,7 +138,7 @@ port.
     tools/venv/bin/python tools/film.py ut26 --sheet build/sheet.png --at 5,20,40,100
     tools/venv/bin/python tools/film.py ut26 --seconds 120 --mp4 build/ut26.mp4
 
-On Windows the Python of the venv is `tools\venv\Scripts\python`. `film.py` works for
+On Windows the Python of the venv is `tools\venv\Scripts\python`; both tools run there. `film.py` works for
 machine code tapes. It puts the code straight into memory, so it does not
 test whether the tape loads; `shot.mjs` does. It does not model ULA contention, so border
 effects can sit a few pixels differently than in the browser emulator.

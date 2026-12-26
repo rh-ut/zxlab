@@ -92,7 +92,8 @@ def rom_verdict(text):
 
 def js_verdicts(lines):
     done = subprocess.run(["node", os.path.join(ROOT, "tools", "bascheck.mjs"), "--lines"],
-                          input="\n".join(lines).encode("latin-1") + b"\n", capture_output=True, timeout=120)
+                          input="\n".join(lines).encode("latin-1") + b"\n", capture_output=True, timeout=120,
+                          env=dict(os.environ, ZXLAB_LANG="de"))    # the known cases below go by the German wording
     if done.returncode != 0:
         sys.exit("bascheck.mjs: " + done.stderr.decode())
     return [json.loads(l) for l in done.stdout.decode().splitlines()]

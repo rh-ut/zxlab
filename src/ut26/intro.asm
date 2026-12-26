@@ -1,5 +1,5 @@
 ; ut26: das untrouble-Intro fuer den ZX Spectrum 48K - gemeinsamer Code beider Sprachen.
-; Eingebunden von src/ut26.asm (deutsch) und src/ut26en.asm (englisch).
+; Eingebunden von src/ut26.asm (englisch) und src/ut26de.asm (deutsch).
 ;
 ; Laeuft ohne Tastendruck und beginnt nach rund zwei Minuten von vorn:
 ;   1. Das Logo "laedt" wie von Kassette: Streifen im Border, Ladegeraeusch,

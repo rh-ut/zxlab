@@ -1,14 +1,13 @@
 @echo off
-rem zxlab for Windows - setup.
-rem Needs Python 3 (python.org or the Microsoft Store).
+rem zxlab for Windows - setup: fetches the emulator and the assembler, builds the tapes.
+rem Needs Python 3. The simplest way in is start.cmd.
 setlocal
 cd /d "%~dp0"
-set "PY="
-where py >nul 2>nul && set "PY=py -3"
-if not defined PY where python >nul 2>nul && set "PY=python"
+call tools\findpy.cmd
 if not defined PY (
-  echo Python 3 was not found. Install it from https://www.python.org/downloads/
-  echo or from the Microsoft Store, then start this file again.
+  echo Python 3 was not found. Start start.cmd, which offers to install it, or get it
+  echo from https://www.python.org/downloads/ or the Microsoft Store and try again.
+  pause
   exit /b 1
 )
 %PY% tools\setup.py %*

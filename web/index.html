@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -297,7 +297,7 @@
   };
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
   const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* privates Fenster */ } };
-  let lang = query.get('lang') || stored('zxlab.lang') || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en');
+  let lang = query.get('lang') || stored('zxlab.lang') || 'en';   // Englisch, solange niemand umschaltet
   if (!STR[lang]) lang = 'en';
   const t = (key, ...args) => { const v = STR[lang][key]; return typeof v === 'function' ? v(...args) : v; };
 

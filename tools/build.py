@@ -12,7 +12,7 @@ by setup). Where Node.js is installed, BASIC first goes through the same syntax 
 as in the page. Listing and symbols of assembler programs land in build/.
 
 A tape is written to a temporary file first: if a build fails, the last good tape stays.
-Messages are German or, with ZXLAB_LANG=en, English.
+Messages are English or, with ZXLAB_LANG=de, German.
 """
 import os
 import re
@@ -34,7 +34,7 @@ INCLUDE = re.compile(r"""^\s*(?:INCLUDE|INCBIN|BINARY|INSERT)\s+["'<]([^"'>]+)["
 
 
 def english():
-    return os.environ.get("ZXLAB_LANG", "de").lower().startswith("en")
+    return not os.environ.get("ZXLAB_LANG", "en").lower().startswith("de")
 
 
 def say(german, english_text):
@@ -158,7 +158,12 @@ def build_asm(name):
 
 def demo_assets():
     """The generated data of the ut26 intro (logo, font, texts, tunes). Only rebuilt where the
-    development environment with Pillow exists; otherwise the files that come with the project stand."""
+    development environment with Pillow exists; otherwise the files that come with the project stand.
+    Never on Windows: Pillow measures a few glyphs one pixel differently there (its Windows build
+    lacks the Raqm text layout), so the data would differ from what the project ships. To make
+    them there anyway, start tools/ut26_assets.py by hand."""
+    if os.name == "nt":
+        return
     python = venv_python()
     generator = os.path.join(ROOT, "tools", "ut26_assets.py")
     folder = os.path.join(ROOT, "assets", "ut26")
