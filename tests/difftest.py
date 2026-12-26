@@ -2,7 +2,8 @@
 """Vergleicht die Syntaxpruefung der Mini-IDE (web/basic.mjs) mit dem echten ROM.
 
 Jede Testzeile geht zwei Wege:
-  1. zmakebas -> Tokens -> Syntaxpruefung des 48K-ROM (tests/oracle.py)
+  1. tools/bas2tap.py (der Umwandler des Builds) -> Tokens -> Syntaxpruefung des
+     48K-ROM (tests/oracle.py)
   2. web/basic.mjs (ueber tools/bascheck.mjs --lines)
 Gemeldet wird jede Zeile, bei der sich die Urteile oder die Token-Bytes
 unterscheiden.
@@ -11,15 +12,18 @@ unterscheiden.
 """
 import json
 import os
+import queue
 import random
 import subprocess
 import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from oracle import number_values, shape, strip_numbers  # noqa: E402
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ZMAKEBAS = os.path.join(ROOT, "tools", "bin", "zmakebas")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import bas2tap  # noqa: E402
+from oracle import number_values, shape, strip_numbers  # noqa: E402
+
 HANG_SECONDS = 5
 
 
@@ -32,20 +36,28 @@ class RomProcess:
 
     def __init__(self):
         self.proc = None
+        self.answers = None
+
+    def start(self):
+        self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "oracle.py"), "--serve"],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.answers = answers = queue.Queue()
+        # Ein eigener Faden liest die Antworten: Warten mit Zeitgrenze geht so auf jedem System.
+        threading.Thread(target=lambda out: [answers.put(line) for line in out],
+                         args=(self.proc.stdout,), daemon=True).start()
 
     def check(self, edit_line):
-        import select
         if self.proc is None:
-            self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "oracle.py"), "--serve"],
-                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.start()
         self.proc.stdin.write(edit_line.hex().encode() + b"\n")
         self.proc.stdin.flush()
-        ready, _, _ = select.select([self.proc.stdout], [], [], HANG_SECONDS)
-        if not ready:
+        try:
+            answer = self.answers.get(timeout=HANG_SECONDS)
+        except queue.Empty:
             self.proc.kill()
             self.proc = None
             return None
-        r = json.loads(self.proc.stdout.readline())
+        r = json.loads(answer)
         r["line"] = bytes.fromhex(r["line"])
         return r
 
@@ -55,13 +67,9 @@ ORACLE = RomProcess()
 
 def rom_verdict(text):
     try:
-        done = subprocess.run([ZMAKEBAS, "-r", "-o", "/dev/stdout"], input=(text + "\n").encode("latin-1"),
-                              capture_output=True, timeout=HANG_SECONDS)
-    except subprocess.TimeoutExpired:
-        return {"status": "zmakebas", "detail": "HAENGT"}
-    if done.returncode != 0:
-        return {"status": "zmakebas", "detail": done.stderr.decode("latin-1").strip()}
-    data = done.stdout
+        data = bas2tap.tokenize((text + "\n").encode("latin-1"), warn=lambda message: None)
+    except bas2tap.BasError as e:
+        return {"status": "converter", "detail": str(e)}
     if len(data) < 4:
         return {"status": "blank"}
     number = data[0] * 256 + data[1]
@@ -308,7 +316,7 @@ def main():
         return
     js = js_verdicts(lines)
     assert len(js) == len(lines), (len(js), len(lines))
-    stats = {"ok": 0, "syntax": 0, "mismatch": 0, "zmakebas": 0, "blank": 0, "hang": 0}
+    stats = {"ok": 0, "syntax": 0, "mismatch": 0, "converter": 0, "blank": 0, "hang": 0}
     false_pos, false_neg, token_diff, hangs = [], [], [], []
     known = 0
     for text, j in zip(lines, js):
@@ -337,7 +345,7 @@ def main():
             false_neg.append((text, r["status"] + " " + r.get("detail", r.get("report", ""))))
 
     print(f"{len(lines)} Zeilen ({fixed} feste, Startwert {seed}): ROM nimmt {stats['ok']} an, "
-          f"lehnt {stats['syntax']} ab; Konverter lehnt {stats['zmakebas']} ab; "
+          f"lehnt {stats['syntax']} ab; Umwandler lehnt {stats['converter']} ab; "
           f"{stats['mismatch']} mit abweichenden Zahlen; {known} bekannte Abweichungen.")
     for title, items in (("IDE lehnt ab, ROM nimmt an", false_pos), ("IDE nimmt an, ROM lehnt ab", false_neg),
                          ("Token-Bytes verschieden", token_diff), ("ROM bleibt haengen", hangs)):

@@ -1,0 +1,8 @@
+# Text files are stored and checked out with LF on every system: the shell script,
+# the patch and the tests need it, and the tools accept it on Windows too.
+* text=auto eol=lf
+# Batch files need CR LF and are stored that way
+*.cmd -text
+*.tap binary
+*.png binary
+*.ttf binary

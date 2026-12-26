@@ -1,57 +1,22 @@
 # zxlab: src/*.bas und src/*.asm  ->  web/tapes/*.tap
-# Jeder Dateiname darf nur einmal vorkommen (hello.bas und hello.asm kollidieren).
+#
+# Nur eine Abkuerzung: gebaut wird mit tools/build.py, das unter Linux, macOS und
+# Windows gleich laeuft. Unter Windows ohne make:  py tools\build.py
 
-SJASM    := tools/bin/sjasmplus
-ZMAKEBAS := tools/bin/zmakebas
-NODE     := $(shell command -v node 2>/dev/null)
-OUT      := web/tapes
-BUILD    := build
-
-BAS  := $(wildcard src/*.bas)
-ASM  := $(wildcard src/*.asm)
-TAPS := $(BAS:src/%.bas=$(OUT)/%.tap) $(ASM:src/%.asm=$(OUT)/%.tap)
+PY ?= python3
 
 .PHONY: all clean serve test
-all: $(OUT)/index.json
-
-$(OUT)/index.json: $(TAPS) tools/manifest.py
-	python3 tools/manifest.py
-
-# Sinclair BASIC: Autostart ab der ersten Zeile.
-# Erst in eine Zwischendatei: schlaegt der Build fehl, bleibt die letzte gute Kassette.
-# Wo node vorhanden ist, laeuft vorher dieselbe Syntaxpruefung wie in der Mini-IDE.
-$(OUT)/%.tap: src/%.bas | $(OUT)
-ifneq ($(NODE),)
-	$(NODE) tools/bascheck.mjs $<
-endif
-	$(ZMAKEBAS) -a 1 -n $* -o $@.tmp $<
-	mv $@.tmp $@
-
-# Z80-Assembler: die Quelle endet mit  MAKE_TAPE ... (src/lib/tape.inc)
-$(OUT)/%.tap: src/%.asm src/lib/tape.inc | $(OUT) $(BUILD)
-	$(SJASM) --nologo --msg=war --fullpath --inc=src \
-		-DTAPFILE='"$@.tmp"' --lst=$(BUILD)/$*.lst --sym=$(BUILD)/$*.sym $<
-	mv $@.tmp $@
-
-# ut26 (das untrouble-Intro, deutsch und englisch): gemeinsamer Code plus erzeugte Daten
-# je Sprache (Logo, Schrift, Texte, Toene).
-$(OUT)/ut26.tap: src/ut26/intro.asm src/ut26/assets_de.inc
-$(OUT)/ut26en.tap: src/ut26/intro.asm src/ut26/assets_en.inc
-# Neu erzeugt werden sie nur, wo tools/venv (Pillow) eingerichtet ist; sonst gelten die mitgelieferten.
-ifneq ($(wildcard tools/venv/bin/python),)
-src/ut26/assets_de.inc src/ut26/assets_en.inc &: tools/ut26_assets.py $(wildcard assets/ut26/*)
-	tools/venv/bin/python tools/ut26_assets.py
-endif
-
-$(OUT) $(BUILD):
-	mkdir -p $@
+all:
+	@$(PY) tools/build.py
 
 serve:
-	python3 tools/serve.py
+	@$(PY) tools/serve.py
 
-# Vergleicht die Syntaxpruefung (web/basic.mjs) mit dem echten 48K-ROM.
+# Vergleicht die Syntaxpruefung (web/basic.mjs) und den Umwandler (tools/bas2tap.py) mit dem
+# echten 48K-ROM, danach den Umwandler mit seinem Vorbild zmakebas. Braucht ./setup.sh --dev.
 test:
 	tools/venv/bin/python tests/difftest.py 20000 1
+	tools/venv/bin/python tests/convtest.py 20000 1
 
 clean:
-	rm -rf $(BUILD) $(OUT)
+	@$(PY) tools/build.py --clean

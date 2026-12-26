@@ -9,11 +9,25 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 OUT = os.path.join(ROOT, "web", "tapes")
 LANGS = {".bas": "BASIC", ".asm": "Z80-Assembler"}
+
+
+def patiently(action, *args):
+    """Fuehrt eine Dateioperation aus (os.replace, os.remove). Unter Windows scheitert sie,
+    solange ein anderer die Datei gerade offen hat, etwa der Server beim Ausliefern: dann
+    kurz warten und noch einmal versuchen."""
+    for attempt in range(30):
+        try:
+            return action(*args)
+        except PermissionError:
+            if attempt == 29:
+                raise
+            time.sleep(0.1)
 
 
 def title_of(path):
@@ -63,10 +77,10 @@ def main():
     tmp = os.path.join(OUT, "index.json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"programs": programs}, f, indent=1)
-    os.replace(tmp, os.path.join(OUT, "index.json"))
+    patiently(os.replace, tmp, os.path.join(OUT, "index.json"))
     print(f"index.json: {len(programs)} Programm(e)", file=sys.stderr)
     if bad and subprocess.run([sys.executable, os.path.join(ROOT, "tools", "jsspeccy_fix.py"), "--check"]).returncode:
-        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht. Abhilfe: python3 tools/jsspeccy_fix.py")
+        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht. Abhilfe: tools/jsspeccy_fix.py mit Python starten")
 
 
 if __name__ == "__main__":

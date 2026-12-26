@@ -1,25 +1,20 @@
-"""Hilfen fuer die Tests: Zeilen mit zmakebas tokenisieren und dem ROM vorlegen."""
+"""Hilfen fuer die Tests: Zeilen mit dem Umwandler (tools/bas2tap.py) tokenisieren und dem ROM vorlegen."""
 import os
-import subprocess
-import tempfile
+import sys
 
 from oracle import Oracle, shape, strip_numbers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ZMAKEBAS = os.path.join(ROOT, "tools", "bin", "zmakebas")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import bas2tap  # noqa: E402
 
 
 def zmakebas_line(text):
     """Eine Quellzeile -> (Zeilennummer, Zeilenbytes ohne $0D) oder (None, Fehlermeldung)."""
-    with tempfile.TemporaryDirectory() as tmp:
-        src, out = os.path.join(tmp, "a.bas"), os.path.join(tmp, "a.bin")
-        with open(src, "w", encoding="latin-1", newline="\n") as f:
-            f.write(text + "\n")
-        done = subprocess.run([ZMAKEBAS, "-r", "-o", out, src], capture_output=True, text=True)
-        if done.returncode != 0:
-            return None, done.stderr.strip()
-        with open(out, "rb") as f:
-            data = f.read()
+    try:
+        data = bas2tap.tokenize((text + "\n").encode("latin-1"), warn=lambda message: None)
+    except bas2tap.BasError as e:
+        return None, str(e)
     if not data:
         return None, "leer"
     number = data[0] * 256 + data[1]
