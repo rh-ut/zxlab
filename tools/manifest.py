@@ -9,11 +9,25 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 OUT = os.path.join(ROOT, "web", "tapes")
 LANGS = {".bas": "BASIC", ".asm": "Z80-Assembler"}
+
+
+def patiently(action, *args):
+    """Fuehrt eine Dateioperation aus (os.replace, os.remove). Unter Windows scheitert sie,
+    solange ein anderer die Datei gerade offen hat, etwa der Server beim Ausliefern: dann
+    kurz warten und noch einmal versuchen."""
+    for attempt in range(30):
+        try:
+            return action(*args)
+        except PermissionError:
+            if attempt == 29:
+                raise
+            time.sleep(0.1)
 
 
 def title_of(path):
@@ -48,7 +62,7 @@ def main():
         tape = os.path.join(OUT, name + ".tap")
         if ext not in LANGS or not os.path.exists(tape):
             continue
-        bad += [f"{name}.tap: Kassettenname \"{n}\" hat mehr als 7 Zeichen"
+        bad += [f"{name}.tap: tape name \"{n}\" has more than 7 characters"
                 for n in tape_names(tape) if len(n) > 7]
         programs.append({
             "name": name,
@@ -63,10 +77,10 @@ def main():
     tmp = os.path.join(OUT, "index.json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"programs": programs}, f, indent=1)
-    os.replace(tmp, os.path.join(OUT, "index.json"))
-    print(f"index.json: {len(programs)} Programm(e)", file=sys.stderr)
+    patiently(os.replace, tmp, os.path.join(OUT, "index.json"))
+    print(f"index.json: {len(programs)} program(s)", file=sys.stderr)
     if bad and subprocess.run([sys.executable, os.path.join(ROOT, "tools", "jsspeccy_fix.py"), "--check"]).returncode:
-        sys.exit("\n".join(bad) + "\nJSSpeccy laedt solche Kassetten nicht. Abhilfe: python3 tools/jsspeccy_fix.py")
+        sys.exit("\n".join(bad) + "\nJSSpeccy does not load such tapes. To fix that, run tools/jsspeccy_fix.py with Python")
 
 
 if __name__ == "__main__":

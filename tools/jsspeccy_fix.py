@@ -35,7 +35,7 @@ def z80r(data, path):
     """Lage des Blocks Z80R: (Offset der Laengenangabe, Laenge)."""
     i = data.find(b"Z80R")
     if not data.startswith(b"ZXST") or i < 0:
-        raise SystemExit(f"{path}: kein SZX-Schnappschuss mit Z80R-Block")
+        raise SystemExit(f"{path}: not an SZX snapshot with a Z80R block")
     return i + 4, struct.unpack_from("<I", data, i + 4)[0]
 
 
@@ -50,21 +50,21 @@ def main():
     if "--check" in sys.argv:
         sys.exit(0 if files and all(fixed(f) for f in files) else 1)
     if not files:
-        raise SystemExit("web/jsspeccy/tapeloaders fehlt: erst ./setup.sh ausfuehren")
+        raise SystemExit("web/jsspeccy/tapeloaders is missing: run the setup first")
     for path in files:
         name = os.path.basename(path)
         if fixed(path):
-            print(f"{name}: Umgehung ist schon aktiv")
+            print(f"{name}: workaround is already in place")
             continue
         data = bytearray(open(path, "rb").read())
         at, length = z80r(data, path)
         if length != 37:
-            raise SystemExit(f"{name}: Z80R-Block hat {length} statt 37 Byte (anderes JSSpeccy?) - nichts geaendert")
+            raise SystemExit(f"{name}: Z80R block has {length} bytes instead of 37 (another JSSpeccy?) - nothing changed")
         data[at + 4 + 37:at + 4 + 37] = b"\x00"
         struct.pack_into("<I", data, at, 38)
         with open(path, "wb") as f:
             f.write(data)
-        print(f"{name}: Z80R-Block um ein Nullbyte verlaengert")
+        print(f"{name}: Z80R block extended by one zero byte")
 
 
 if __name__ == "__main__":

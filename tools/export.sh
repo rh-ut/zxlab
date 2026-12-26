@@ -13,14 +13,16 @@ PY=$SRC/tools/venv/bin/python
 cd "$SRC"
 
 FILES=(
-  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile setup.sh .gitignore
-  src/hello.bas src/border.asm src/ut26.asm src/ut26en.asm src/ut26/intro.asm src/lib/tape.inc
+  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile setup.sh .gitignore .gitattributes
+  start.cmd setup.cmd serve.cmd build.cmd tools/findpy.cmd
+  src/hello.bas src/border.asm src/ut26.asm src/ut26de.asm src/ut26/intro.asm src/lib/tape.inc
   assets/ut26/README.md assets/ut26/logo.svg assets/ut26/logo-3200.png
   "assets/ut26/Outfit[wght].ttf" assets/ut26/Outfit-OFL.txt
+  tools/setup.py tools/build.py tools/bas2tap.py
   tools/serve.py tools/manifest.py tools/bascheck.mjs tools/shot.mjs tools/film.py
   tools/ut26_assets.py tools/ut26_logo.mjs tools/jsspeccy_fix.py tools/export.sh tools/package.json tools/package-lock.json
   tools/patches/zmakebas-zxlab.patch
-  tests/oracle.py tests/difftest.py tests/zx.py tests/corpus.txt
+  tests/oracle.py tests/difftest.py tests/convtest.py tests/zx.py tests/corpus.txt
   web/index.html web/basic.mjs
 )
 
@@ -56,7 +58,7 @@ sleep 1
 (cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --lang de --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.de.png" >/dev/null)
 kill $SERVER 2>/dev/null || true
 trap - EXIT
-"$PY" "$SRC/tools/film.py" "$DST/web/tapes/ut26en.tap" --seconds 112 \
+"$PY" "$SRC/tools/film.py" "$DST/web/tapes/ut26.tap" --seconds 112 \
   --sheet "$DST/docs/ut26.png" --at 8,13.2,27,49,66,82,94,104 --cols 4 --scale 1 >/dev/null
 
 # Aufraeumen: nichts Erzeugtes ausser tapes/ und docs/ bleibt liegen

@@ -6,15 +6,19 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
 - Quellen: `src/*.bas` (zmakebas-Syntax, Autostart ab erster Zeile) und `src/*.asm`
   (sjasmplus; endet mit `INCLUDE "lib/tape.inc"` und `MAKE_TAPE "name", first, last, entry`).
   Jeder Basisname nur einmal. Kein Umlaut im Spectrum-Zeichensatz.
-- Bauen: `make` schreibt `web/tapes/*.tap` und `index.json`. Listing und Symbole in `build/`.
+- Bauen: `make` (unter Windows `build.cmd`) schreibt `web/tapes/*.tap` und `index.json`. Listing
+  und Symbole in `build/`. Beides ruft nur `tools/build.py` auf; das Skript ist die eine Stelle,
+  an der steht, wie gebaut wird, und laeuft unter Linux, macOS und Windows gleich.
+- BASIC wandelt `tools/bas2tap.py` um, eine Python-Fassung von zmakebas (gleiches Textformat,
+  gleiche Bytes). Assembler uebersetzt sjasmplus aus `tools/bin/`.
 - JSSpeccy 3.2 hat einen Fehler beim Sofort-Laden von Kassetten: Es liest in seinen
   Lade-Schnappschuessen das HALT-Flag drei Byte zu weit hinten (runtime/snapshot.js, Offset 37 statt
   34), haelt die CPU faelschlich fuer angehalten und setzt nach dem ersten Interrupt ein Byte neben
   der Spur fort. Folgen: Muell hinter "Program: name", und Kassettennamen ab 8 Zeichen enden im
-  48K-Modus in "5 Out of screen". `tools/jsspeccy_fix.py` (von setup.sh aufgerufen) haengt dazu ein
+  48K-Modus in "5 Out of screen". `tools/jsspeccy_fix.py` (vom Setup aufgerufen) haengt dazu ein
   Nullbyte an den Z80R-Block jedes Schnappschusses in `web/jsspeccy/tapeloaders/`. Ohne die
   Umgehung bricht `tools/manifest.py` bei Kassettennamen ueber 7 Zeichen ab. Die Kassetten des
-  Demos heissen bewusst kurz (ut26, ut26en), damit sie auch in einem unveraenderten JSSpeccy laden.
+  Demos heissen bewusst kurz (ut26, ut26de), damit sie auch in einem unveraenderten JSSpeccy laden.
 - Pruefen im Browser-Emulator: `node tools/shot.mjs <name> [--wait s] [--keys "text{Enter}"] [--page]`
   schreibt `build/<name>.png`. Immer ansehen, bevor etwas als fertig gilt.
 - Pruefen im Zeitraffer (nur Maschinencode): `tools/venv/bin/python tools/film.py <name> --sheet
@@ -29,29 +33,83 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   (`DELETE /api/source/...`) verschiebt die Quelle nach `trash/`, nichts geht verloren.
 - Die Seite ist zweisprachig (Deutsch/Englisch, Umschalter im Kopf): Texte in `STR` in
   `web/index.html`, Meldungen der Syntaxpruefung als `T(deutsch, englisch)` in `web/basic.mjs`,
-  Servermeldungen in `tools/serve.py`. Neue Texte immer in beiden Sprachen. Die Tests
-  (`tests/difftest.py`) verlassen sich auf den deutschen Wortlaut als Standard.
+  Servermeldungen in `tools/serve.py`. Neue Texte immer in beiden Sprachen. Englisch ist der
+  Standard (Wunsch des Nutzers): in der Seite, solange niemand umschaltet (die Sprache des
+  Browsers zaehlt nicht), bei Server (`X-Zxlab-Lang: de` fuer Deutsch), Build und bascheck
+  (`ZXLAB_LANG=de`), und in allem, was Werkzeuge ausgeben. Kommentare und Titel in den
+  Beispielen unter `src/` sind englisch; was die Beispiele auf dem Spectrum anzeigen, ist noch
+  deutsch. Die Tests (`tests/difftest.py`) pruefen am deutschen Wortlaut und verlangen ihn
+  selbst (`ZXLAB_LANG=de`).
+- Leitlinie des Nutzers fuer die Installation: sie soll fuer wenig erfahrene Menschen so einfach
+  wie moeglich sein. Unter Windows ist das `start.cmd`: ein Doppelklick sucht Python (und bietet
+  die Installation ueber winget an), holt beim ersten Mal Emulator und Assembler, startet den
+  Server und oeffnet die Seite; laeuft der Server schon, oeffnet es nur die Seite. Fuer Linux und
+  macOS steht das Gegenstueck noch aus (offener Wunsch): eine Datei, etwa `start.sh`, die prueft,
+  was fehlt (python3, make, C++-Compiler), sagt, wie man es auf dem System installiert, beim
+  ersten Mal das Setup ausfuehrt und dann die Seite oeffnet. Neue Schritte gehoeren in diese eine
+  Datei, nicht als weiterer Handgriff in die README.
+- Unter dem Bild klappt `<details id="kbd">` die Tastatur des 48K auf (Tabelle `KEYS` in
+  `web/index.html`, Texte `kbd_*` in `STR`) samt dem Weg in die Modi K, L, C, E, G, fuer alle, die
+  im Emulator statt in der IDE tippen. `?keys` in der URL zeigt sie aufgeklappt. Die Wege sind im
+  Emulator nachgetippt (Shift = Caps Shift, Strg = Symbol Shift, beide zusammen = Modus E).
 - Das Modell (48K, 128K, Pentagon) waehlt man im Kopf der Seite; die Syntaxpruefung folgt
   immer dem 48K-ROM. `?machine=128` und `?lang=en` in der URL helfen beim Testen.
-- Server: `make serve` (127.0.0.1:8040). Laeuft er als Dienst, nach Aenderungen an
-  `tools/serve.py` neu starten (`systemctl --user restart zxlab`).
-- Fremde Teile liegen nicht im Repository: `./setup.sh` laedt JSSpeccy (nach `web/jsspeccy/`) und baut
-  sjasmplus und zmakebas nach `tools/bin/`; `./setup.sh --dev` richtet zusaetzlich `tools/venv` ein.
+- Server: `make serve`, unter Windows `serve.cmd` (127.0.0.1:8040). Laeuft er als Dienst, nach
+  Aenderungen an `tools/serve.py` neu starten (`systemctl --user restart zxlab`).
+- Fremde Teile liegen nicht im Repository: das Setup (`./setup.sh`, unter Windows `setup.cmd`, beide
+  rufen `tools/setup.py`) laedt JSSpeccy nach `web/jsspeccy/` und sjasmplus nach `tools/bin/` (unter
+  Windows das fertige Programm, sonst aus dem Quelltext gebaut). Mit `--dev` kommen `tools/venv`,
+  Playwright und, ausser unter Windows, zmakebas als Vergleich fuer die Tests dazu.
 - Leitlinie des Nutzers fuer die IDE: sie soll sich verhalten wie der echte ZX. Eine Zeile wird
   nur mit ENTER uebernommen und nur bei gueltiger Syntax; Schluesselwoerter kommen ueber Vorschlaege.
 - `web/basic.mjs` ist die Syntaxpruefung (Tokenisierung wie zmakebas, Regeln wie das 48K-ROM), genutzt
-  vom Editor, von `tools/bascheck.mjs` und von `make`. Nach jeder Aenderung daran `make test`:
-  `tests/difftest.py` laesst das echte ROM (`tests/oracle.py`, SkoolKit in `tools/venv`) dieselben
-  Zeilen beurteilen. Erwartet: 0 Abweichungen; die "bekannten" sind in difftest.py begruendet.
-- zmakebas ist gepatcht (`tools/patches/zmakebas-zxlab.patch`, vier Fehler: Zahlen in Namen wie a12,
-  DEF FN mit leerer Klammer, Endlosschleifen bei 1e999 und bei DEF FN). setup.sh wendet den Patch an.
-- ut26 (das untrouble-Intro): Code in `src/ut26/intro.asm`, je Sprache ein Rahmen (`src/ut26.asm`,
-  `src/ut26en.asm`) und erzeugte Daten (`src/ut26/assets_de.inc`, `assets_en.inc`). Texte, Anordnung
+  vom Editor, von `tools/bascheck.mjs` und, wo Node.js vorhanden ist, vom Build. Nach jeder Aenderung
+  daran oder an `tools/bas2tap.py`: `make test`. `tests/difftest.py` laesst das echte ROM
+  (`tests/oracle.py`, SkoolKit in `tools/venv`) dieselben Zeilen beurteilen, `tests/convtest.py`
+  vergleicht bas2tap.py Byte fuer Byte mit zmakebas. Erwartet: 0 Abweichungen; die "bekannten" sind
+  in difftest.py begruendet.
+- bas2tap.py folgt dem C-Original Schritt fuer Schritt, samt Eigenheiten, damit der Vergleich
+  aufgeht: dort nichts "verschoenern". Der Vergleich braucht zmakebas mit dem Patch
+  (`tools/patches/zmakebas-zxlab.patch`, vier Fehler: Zahlen in Namen wie a12, DEF FN mit leerer
+  Klammer, Endlosschleifen bei 1e999 und bei DEF FN); das Setup mit `--dev` baut es.
+- Windows: Es soll ohne WSL, make und Compiler laufen, nur mit Python 3. Deshalb gilt fuer alles,
+  was zum normalen Betrieb gehoert (Setup, Build, Server): reines Python aus der
+  Standardbibliothek, Pfade mit `os.path`, Dateien mit `encoding="utf-8"` und festen Zeilenenden,
+  andere Programme ueber `sys.executable` bzw. mit Liste statt Shell starten. An sjasmplus nur
+  relative Pfade mit `/` geben (ein `\` im Dateinamen liest es als Escape-Zeichen). `.cmd`-Dateien
+  haben CR LF (`.gitattributes`), alles andere LF. Die `.cmd`-Dateien suchen nur Python
+  (`tools\findpy.cmd`, das jeden Kandidaten einmal startet: das `python` aus WindowsApps ist ohne
+  Installation nur ein Verweis auf den Store) und halten bei einem Fehler mit `pause` das Fenster
+  offen (fuer den Doppelklick): in Skripten und aus Claude heraus besser direkt
+  `python tools\setup.py`, `python tools\build.py`, `python tools\serve.py`. In der PowerShell und
+  wo `NoDefaultCurrentDirectoryInExePath` gesetzt ist, heisst es `.\setup.cmd`.
+  Der Server nennt die Dateitypen selbst (`extensions_map`), weil Python unter Windows sonst die
+  Registry fragt, und wiederholt Dateioperationen, die dort kurz gesperrt sein koennen
+  (`manifest.patiently`). Der Server verlangt seinen Port unter Windows ausdruecklich fuer sich
+  (`SO_EXCLUSIVEADDRUSE`): mit dem ueblichen `SO_REUSEADDR` belegen dort zwei Server denselben
+  Port, und Anfragen landen beim aelteren.
+- Stand Windows (26.12.2026, Windows 11, Python 3.13, Node.js 26): gelaufen sind `setup.cmd` von
+  Grund auf (Download, Pruefsummen, sjasmplus), der Build mit und ohne Node.js (`web\tapes\*.tap`
+  Byte fuer Byte gleich `tapes\*.tap`), der Server, die Seite (hello, border, ut26 im Emulator),
+  in der IDE anlegen, speichern, Syntaxfehler, loeschen, dazu `setup.py --dev`, `shot.mjs`,
+  `film.py` und `tests/difftest.py 20000 1` (0 Abweichungen). Nicht gelaufen: `tests/convtest.py`
+  (zmakebas fehlt unter Windows), `film.py --mp4`, `tools/export.sh`, die Installation von Python
+  aus `start.cmd` auf einem Rechner ohne Python, das Python aus dem Microsoft Store, der
+  Doppelklick aus einem entpackten ZIP.
+- Windows und die Daten von ut26: Pillow hat dort kein Raqm und misst einige Glyphen einen Punkt
+  anders. `tools/ut26_assets.py` liefert unter Windows deshalb andere `assets_*.inc` als unter
+  Linux (vermutete Ursache; der Unterschied selbst ist gemessen, mit Pillow 12.1 und 13.0). Der
+  Build erzeugt sie unter Windows darum nie von selbst; von dort erzeugte Daten nicht einchecken.
+- `shot.mjs` sucht den Browser dort, wo Playwright ihn auf dem jeweiligen System ablegt, oder
+  unter `PLAYWRIGHT_BROWSERS_PATH`.
+- ut26 (das untrouble-Intro): Code in `src/ut26/intro.asm`, je Sprache ein Rahmen (`src/ut26.asm`
+  englisch, der Standard, und `src/ut26de.asm` deutsch) und erzeugte Daten (`src/ut26/assets_de.inc`, `assets_en.inc`). Texte, Anordnung
   und Toene stehen in `tools/ut26_assets.py`; nach Aenderungen dort `make`, dann film.py-Bogen ansehen.
   Liegt `assets/ut26/UntroubleCy-ExtraBold.woff2` vor, nimmt der Generator die Hausschrift, sonst die
   freie Outfit. Die Hausschrift ist lizenzpflichtig (supertype): weder die Datei noch damit erzeugte
   Daten oder Kassetten gehoeren in ein oeffentliches Paket.
-- Oeffentliches Paket: `tools/export.sh` stellt es unter `dist/zxlab` zusammen (nur eigene Dateien,
+- Oeffentliches Paket: `tools/export.sh` stellt es unter `dist/zxlab` zusammen (die Liste `FILES`
+  dort nennt jede Datei einzeln: neue Dateien eintragen, sonst fehlen sie im Paket; nur eigene Dateien,
   Daten mit freier Schrift neu erzeugt, Pruefung auf private Spuren). Nichts davon veroeffentlichen,
   ohne dass der Nutzer es ausdruecklich freigibt.
 - Dateien in `src/` koennen vom Nutzer stammen (er legt Programme in der IDE an). Nichts loeschen,

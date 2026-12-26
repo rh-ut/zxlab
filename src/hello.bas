@@ -1,4 +1,4 @@
-  10 REM zxlab: Hallo Spectrum (Sinclair BASIC)
+  10 REM zxlab: Hello Spectrum (Sinclair BASIC)
   20 BORDER 1: PAPER 0: INK 7: BRIGHT 1: CLS
   30 FOR i=0 TO 7
   40 PRINT AT 1+i,i+2; PAPER i; INK 9;"  ZX SPECTRUM LEBT!  "
@@ -11,4 +11,4 @@
  120 PRINT #0;AT 1,8; FLASH 1;" Taste druecken "
  130 PAUSE 0
  140 BORDER 7: PAPER 7: INK 0: BRIGHT 0: CLS
- 150 PRINT "Bereit. LIST2 zeigt das Programm."
+ 150 PRINT "Bereit. LIST zeigt das Programm."

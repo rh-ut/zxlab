@@ -5,22 +5,23 @@
 Copyright (C) 2026 Ronald Hartwig. Licensed under the GNU General Public License,
 version 3 or later; see `LICENSE`.
 
-`tools/patches/zmakebas-zxlab.patch` fixes four bugs in zmakebas, a public-domain program.
-The patch may also be used without any restriction, like zmakebas itself.
+`tools/bas2tap.py`, the BASIC converter, is a Python port of zmakebas by Russell Marks (1998,
+public domain; maintained at https://github.com/z00m128/zmakebas), including the fixes for
+four bugs found in it. `tools/patches/zmakebas-zxlab.patch` contains the same fixes for the C
+original. The patch may be used without any restriction, like zmakebas itself.
 
 `web/basic.mjs` and the tests re-implement the *behaviour* of the Spectrum's BASIC line
 checker. They contain no code from the ROM.
 
-## Not in this repository: downloaded by `setup.sh`
+## Not in this repository: downloaded by the setup
 
-Nothing in this list is redistributed here. `setup.sh` fetches each item from its original
-source at a pinned version and verifies a checksum.
+Nothing in this list is redistributed here. The setup (`setup.sh`, on Windows `setup.cmd`)
+fetches each item from its original source at a pinned version and verifies a checksum.
 
 | What | Author | Licence | Source |
 |---|---|---|---|
 | JSSpeccy 3.2, the emulator | Matt Westcott | GPL-3.0 | https://github.com/gasman/jsspeccy3 (release v3.2) |
-| sjasmplus 1.24.1, the assembler | aprisobal and contributors | BSD-3-Clause; bundles Lua and other parts under their own licences | https://github.com/z00m128/sjasmplus |
-| zmakebas, BASIC text to .tap | Russell Marks | public domain | https://github.com/z00m128/zmakebas (commit 667090f) |
+| sjasmplus 1.24.1, the assembler | aprisobal and contributors | BSD-3-Clause; bundles Lua and other parts under their own licences | https://github.com/z00m128/sjasmplus (release v1.24.1: on Windows the program from the Windows archive, elsewhere built from the source archive) |
 
 JSSpeccy is installed into `web/jsspeccy/` on your machine with its licence text. Two things
 differ from the release: its source map is left out, and one padding byte is added to each of
@@ -33,9 +34,11 @@ that Amstrad retains the copyright. zxlab uses the 48K ROM only, through JSSpecc
 the tests in `tests/`. The JSSpeccy release also contains Pentagon and TR-DOS ROM images;
 zxlab does not use them.
 
-## Not in this repository: installed by `setup.sh --dev`
+## Not in this repository: installed by the setup with `--dev`
 
-SkoolKit (Richard Dymond, GPL-3.0), NumPy (BSD-3-Clause), Pillow (MIT-CMU), imageio-ffmpeg
+zmakebas (Russell Marks, public domain; https://github.com/z00m128/zmakebas, commit 667090f),
+built from its source with the patch above as the reference for `tests/convtest.py`; not on
+Windows. SkoolKit (Richard Dymond, GPL-3.0), NumPy (BSD-3-Clause), Pillow (MIT-CMU), imageio-ffmpeg
 (BSD-2-Clause; it downloads an FFmpeg binary, GPL), playwright-core (Apache-2.0) and the
 Chromium build Playwright downloads.
 
