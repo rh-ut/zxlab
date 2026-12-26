@@ -12,8 +12,10 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 
 - **A page with the emulator** ([JSSpeccy 3](https://github.com/gasman/jsspeccy3)), a list of
   your programs and a small IDE for BASIC. Save, and the program is converted to a tape and
-  started in the emulator. The page speaks English and German (switch in the header), lets you
-  pick the model (48K, 128K, Pentagon) and delete programs; deleted sources go to `trash/`.
+  started in the emulator. The page speaks English (the default) and German (switch in the
+  header), lets you pick the model (48K, 128K, Pentagon) and delete programs; deleted sources
+  go to `trash/`. Below the screen the Spectrum's keyboard can be unfolded, with the way into
+  each of its modes (K, L, C, E, G), for typing straight into the emulator.
 - **An instant syntax check that follows the 48K ROM.** Keywords are entered through
   suggestions: type `L` and you are offered `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`; type `E`
   and only `LET` remains. Suggestions depend on the position in the line (after `IF a=1` a `t`

@@ -12,9 +12,11 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 
 - **Eine Seite mit dem Emulator** ([JSSpeccy 3](https://github.com/gasman/jsspeccy3)), einer
   Liste der eigenen Programme und einer kleinen IDE für BASIC. Speichern wandelt das Programm
-  in eine Kassette um und startet es im Emulator. Die Seite gibt es deutsch und englisch
-  (Umschalter im Kopf), das Modell ist wählbar (48K, 128K, Pentagon), Programme lassen sich
-  löschen; gelöschte Quellen wandern nach `trash/`.
+  in eine Kassette um und startet es im Emulator. Die Seite gibt es englisch (der Standard) und
+  deutsch (Umschalter im Kopf), das Modell ist wählbar (48K, 128K, Pentagon), Programme lassen
+  sich löschen; gelöschte Quellen wandern nach `trash/`. Unter dem Bild lässt sich die Tastatur
+  des Spectrum aufklappen, samt dem Weg in jeden ihrer Modi (K, L, C, E, G), für alle, die
+  direkt im Emulator tippen.
 - **Eine Sofort-Syntaxprüfung nach den Regeln des 48K-ROM.** Schlüsselwörter kommen über
   Vorschläge: Nach `L` erscheinen `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`, nach `E` bleibt nur
   `LET`. Die Vorschläge richten sich nach der Stelle in der Zeile (nach `IF a=1` bietet `t` nur

@@ -48,6 +48,10 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   was fehlt (python3, make, C++-Compiler), sagt, wie man es auf dem System installiert, beim
   ersten Mal das Setup ausfuehrt und dann die Seite oeffnet. Neue Schritte gehoeren in diese eine
   Datei, nicht als weiterer Handgriff in die README.
+- Unter dem Bild klappt `<details id="kbd">` die Tastatur des 48K auf (Tabelle `KEYS` in
+  `web/index.html`, Texte `kbd_*` in `STR`) samt dem Weg in die Modi K, L, C, E, G, fuer alle, die
+  im Emulator statt in der IDE tippen. `?keys` in der URL zeigt sie aufgeklappt. Die Wege sind im
+  Emulator nachgetippt (Shift = Caps Shift, Strg = Symbol Shift, beide zusammen = Modus E).
 - Das Modell (48K, 128K, Pentagon) waehlt man im Kopf der Seite; die Syntaxpruefung folgt
   immer dem 48K-ROM. `?machine=128` und `?lang=en` in der URL helfen beim Testen.
 - Server: `make serve`, unter Windows `serve.cmd` (127.0.0.1:8040). Laeuft er als Dienst, nach

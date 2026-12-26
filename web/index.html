@@ -44,6 +44,31 @@
   @media (max-width: 1040px) { main { grid-template-columns: minmax(0, 1fr); } }
   #jsspeccy { width: 640px; background: #fff; color: #000; }
   .hint { color: var(--dim); font-size: 13px; margin: 10px 0 0; max-width: 640px; }
+  /* Tastatur des 48K unter dem Bild, zum Aufklappen */
+  #kbd { max-width: 640px; margin: 14px 0 0; font-size: 13px; color: var(--dim); }
+  #kbd summary { cursor: pointer; color: var(--text); padding: 4px 0; }
+  #kbd summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  #keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; margin: 8px 0 4px;
+          font-family: system-ui, "Segoe UI", sans-serif; font-size: 9px; line-height: 1.25; text-align: center; }
+  #keys .key { display: flex; flex-direction: column; min-width: 0; }
+  #keys .key > span { white-space: nowrap; overflow: hidden; min-height: 1.25em; }
+  #keys .above { color: #6fd08c; }
+  #keys .below { color: #ff7b72; }
+  #keys .digit .above { color: var(--text); }
+  #keys .cap { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 2px 1px;
+               display: flex; flex-direction: column; }
+  #keys .cap b { font-size: 14px; color: var(--text); }
+  #keys .cap .word { color: var(--text); }
+  #keys .cap .sym { color: #ff7b72; font-weight: 700; }
+  #keys .wide .cap { justify-content: center; flex: 1; white-space: normal; }
+  #keys .wide .cap b { font-size: 10px; }
+  #keys .pc { color: var(--yellow); }
+  #kbd .legend { margin: 0 0 10px; font-size: 12px; }
+  #kbd .legend .g { color: #6fd08c; } #kbd .legend .r { color: #ff7b72; } #kbd .legend .w { color: var(--text); }
+  #kbd dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+  #kbd dt { color: #000; background: var(--text); font-weight: 700; padding: 0 6px; align-self: start; }
+  #kbd dd { margin: 0; }
+  #kbd dt.none { background: none; }
   kbd {
     font: inherit; color: var(--text); border: 1px solid var(--line);
     border-radius: 3px; padding: 0 5px; white-space: nowrap;
@@ -156,6 +181,12 @@
   <section>
     <div id="jsspeccy"></div>
     <p class="hint" data-t-html="hint_keys"></p>
+    <details id="kbd">
+      <summary data-t="kbd_title"></summary>
+      <div id="keys" aria-hidden="true"></div>
+      <p class="legend" data-t-html="kbd_legend"></p>
+      <dl data-t-html="kbd_modes"></dl>
+    </details>
   </section>
   <aside>
     <div class="bar">
@@ -207,6 +238,26 @@
       machine: 'Modell', machine_title: 'Welchen Spectrum der Emulator nachbildet',
       hint_keys: 'Erst ins Bild klicken, dann tippen. <kbd>Shift</kbd> = Caps Shift, ' +
         '<kbd>Strg</kbd> = Symbol Shift, Pfeiltasten und <kbd>Backspace</kbd> funktionieren direkt.',
+      kbd_title: 'Tastatur des Spectrum und ihre Modi',
+      kbd_caps: 'Shift', kbd_sym: 'Strg', kbd_enter: 'Enter', kbd_space: 'Leertaste',
+      kbd_legend: 'Auf der Taste: <span class="w">Buchstabe und Befehl</span>, <span class="r">Zeichen mit Symbol Shift</span>. ' +
+        'Darüber <span class="g">grün</span> und darunter <span class="r">rot</span>: die Wörter des Modus E. ' +
+        'Über den Ziffern: was sie mit Caps Shift tun.',
+      kbd_modes:
+        '<dt>K</dt><dd>Befehle. Am Anfang einer Zeile, nach <b>THEN</b> und nach einem Doppelpunkt gibt jede ' +
+        'Buchstabentaste den Befehl, der auf ihr steht: <kbd>P</kbd> ist PRINT, <kbd>G</kbd> ist GO TO.</dd>' +
+        '<dt>L</dt><dd>Buchstaben. Kommt von selbst nach dem Befehl. <kbd>Strg</kbd> + Taste gibt das rote Zeichen ' +
+        'oder Wort auf der Taste: <kbd>Strg</kbd>+<kbd>P</kbd> ist das Anführungszeichen, <kbd>Strg</kbd>+<kbd>G</kbd> ist THEN.</dd>' +
+        '<dt>C</dt><dd>Großbuchstaben. <kbd>Shift</kbd> + Buchstabe für einen einzelnen, ' +
+        '<kbd>Shift</kbd>+<kbd>2</kbd> (CAPS LOCK) schaltet dauerhaft um und wieder zurück.</dd>' +
+        '<dt>E</dt><dd>Erweitert. <kbd>Shift</kbd> und <kbd>Strg</kbd> zusammen drücken und loslassen: der Cursor zeigt E. ' +
+        'Die nächste Taste gibt das grüne Wort über ihr, mit gehaltenem <kbd>Strg</kbd> das rote darunter. ' +
+        'Beispiel SIN: <kbd>Shift</kbd>+<kbd>Strg</kbd>, dann <kbd>Q</kbd>. Der Modus gilt für eine Taste.</dd>' +
+        '<dt>G</dt><dd>Grafik. <kbd>Shift</kbd>+<kbd>9</kbd> schaltet ein und wieder aus. Die Ziffern 1 bis 8 geben ' +
+        'die Blockgrafik, die Buchstaben A bis U die selbst definierten Zeichen.</dd>' +
+        '<dt class="none"></dt><dd>Außerdem: <kbd>Shift</kbd>+<kbd>0</kbd> oder <kbd>Backspace</kbd> löscht, ' +
+        '<kbd>Shift</kbd>+<kbd>1</kbd> holt eine Zeile zum Bearbeiten (EDIT), <kbd>Shift</kbd>+<kbd>Leertaste</kbd> ' +
+        'bricht ein Programm ab (BREAK). Der 128K fragt im eigenen BASIC nicht nach Modi: dort tippt man die Befehle aus.</dd>',
       programs: 'Programme', new_program: '+ Neues BASIC-Programm',
       name_placeholder: 'z. B. spiel1',
       name_title: 'Kleinbuchstaben, Ziffern und _, höchstens 10 Zeichen, vorn ein Buchstabe',
@@ -253,6 +304,26 @@
       machine: 'Model', machine_title: 'Which Spectrum the emulator imitates',
       hint_keys: 'Click into the screen first, then type. <kbd>Shift</kbd> = Caps Shift, ' +
         '<kbd>Ctrl</kbd> = Symbol Shift, the arrow keys and <kbd>Backspace</kbd> work directly.',
+      kbd_title: 'The Spectrum keyboard and its modes',
+      kbd_caps: 'Shift', kbd_sym: 'Ctrl', kbd_enter: 'Enter', kbd_space: 'Space bar',
+      kbd_legend: 'On the key: <span class="w">letter and command</span>, <span class="r">character with Symbol Shift</span>. ' +
+        'Above in <span class="g">green</span> and below in <span class="r">red</span>: the words of mode E. ' +
+        'Above the digits: what they do with Caps Shift.',
+      kbd_modes:
+        '<dt>K</dt><dd>Keywords. At the start of a line, after <b>THEN</b> and after a colon each letter key ' +
+        'gives the command printed on it: <kbd>P</kbd> is PRINT, <kbd>G</kbd> is GO TO.</dd>' +
+        '<dt>L</dt><dd>Letters. Follows by itself after the command. <kbd>Ctrl</kbd> + key gives the red character ' +
+        'or word on the key: <kbd>Ctrl</kbd>+<kbd>P</kbd> is the quote, <kbd>Ctrl</kbd>+<kbd>G</kbd> is THEN.</dd>' +
+        '<dt>C</dt><dd>Capitals. <kbd>Shift</kbd> + letter for a single one, ' +
+        '<kbd>Shift</kbd>+<kbd>2</kbd> (CAPS LOCK) switches them on and off again.</dd>' +
+        '<dt>E</dt><dd>Extended. Press <kbd>Shift</kbd> and <kbd>Ctrl</kbd> together and let go: the cursor shows E. ' +
+        'The next key gives the green word above it, with <kbd>Ctrl</kbd> held the red one below. ' +
+        'Example SIN: <kbd>Shift</kbd>+<kbd>Ctrl</kbd>, then <kbd>Q</kbd>. The mode lasts for one key.</dd>' +
+        '<dt>G</dt><dd>Graphics. <kbd>Shift</kbd>+<kbd>9</kbd> switches it on and off again. The digits 1 to 8 give ' +
+        'the block graphics, the letters A to U the user-defined characters.</dd>' +
+        '<dt class="none"></dt><dd>Also: <kbd>Shift</kbd>+<kbd>0</kbd> or <kbd>Backspace</kbd> deletes, ' +
+        '<kbd>Shift</kbd>+<kbd>1</kbd> fetches a line for editing (EDIT), <kbd>Shift</kbd>+<kbd>Space</kbd> ' +
+        'stops a program (BREAK). The 128K does not ask for modes in its own BASIC: there you type the commands out.</dd>',
       programs: 'Programs', new_program: '+ New BASIC program',
       name_placeholder: 'e.g. game1',
       name_title: 'Lower-case letters, digits and _, at most 10 characters, starting with a letter',
@@ -351,6 +422,57 @@
     if (p) loadTape(p);                 // das neue Modell startet leer: Programm wieder einlegen
   }
 
+  // Die Tastatur des 48K: Taste, Befehl (Modus K), Zeichen mit Symbol Shift, Modus E gruen (darueber)
+  // und rot (darunter). Bei den Ziffern steht darueber, was sie mit Caps Shift tun.
+  const KEYS = [
+    ['1', '', '!', 'EDIT', 'DEF FN'], ['2', '', '@', 'CAPS LOCK', 'FN'], ['3', '', '#', 'TRUE VIDEO', 'LINE'],
+    ['4', '', '$', 'INV. VIDEO', 'OPEN #'], ['5', '', '%', '\u2190', 'CLOSE #'], ['6', '', '&', '\u2193', 'MOVE'],
+    ['7', '', "'", '\u2191', 'ERASE'], ['8', '', '(', '\u2192', 'POINT'], ['9', '', ')', 'GRAPHICS', 'CAT'],
+    ['0', '', '_', 'DELETE', 'FORMAT'],
+    ['Q', 'PLOT', '<=', 'SIN', 'ASN'], ['W', 'DRAW', '<>', 'COS', 'ACS'], ['E', 'REM', '>=', 'TAN', 'ATN'],
+    ['R', 'RUN', '<', 'INT', 'VERIFY'], ['T', 'RAND', '>', 'RND', 'MERGE'], ['Y', 'RETURN', 'AND', 'STR$', '['],
+    ['U', 'IF', 'OR', 'CHR$', ']'], ['I', 'INPUT', 'AT', 'CODE', 'IN'], ['O', 'POKE', ';', 'PEEK', 'OUT'],
+    ['P', 'PRINT', '"', 'TAB', '\u00a9'],
+    ['A', 'NEW', 'STOP', 'READ', '~'], ['S', 'SAVE', 'NOT', 'RESTORE', '|'], ['D', 'DIM', 'STEP', 'DATA', '\\'],
+    ['F', 'FOR', 'TO', 'SGN', '{'], ['G', 'GO TO', 'THEN', 'ABS', '}'], ['H', 'GO SUB', '\u2191', 'SQR', 'CIRCLE'],
+    ['J', 'LOAD', '-', 'VAL', 'VAL$'], ['K', 'LIST', '+', 'LEN', 'SCREEN$'], ['L', 'LET', '=', 'USR', 'ATTR'],
+    ['ENTER', 'kbd_enter'],
+    ['CAPS SHIFT', 'kbd_caps'],
+    ['Z', 'COPY', ':', 'LN', 'BEEP'], ['X', 'CLEAR', '\u00a3', 'EXP', 'INK'], ['C', 'CONT', '?', 'LPRINT', 'PAPER'],
+    ['V', 'CLS', '/', 'LLIST', 'FLASH'], ['B', 'BORDER', '*', 'BIN', 'BRIGHT'], ['N', 'NEXT', ',', 'INKEY$', 'OVER'],
+    ['M', 'PAUSE', '.', 'PI', 'INVERSE'],
+    ['SYMBOL SHIFT', 'kbd_sym'], ['SPACE', 'kbd_space'],
+  ];
+
+  $('kbd').open = stored('zxlab.kbd') === '1' || query.has('keys');
+  $('kbd').addEventListener('toggle', () => store('zxlab.kbd', $('kbd').open ? '1' : '0'));
+
+  function renderKeyboard() {
+    const box = $('keys');
+    box.textContent = '';
+    const span = (parent, cls, text, tag) => {
+      const el = document.createElement(tag || 'span');
+      if (cls) el.className = cls;
+      el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    };
+    for (const [key, word, sym, above, below] of KEYS) {
+      const wide = key.length > 1;          // ENTER, die Shift-Tasten, SPACE: darunter die Taste am PC
+      const cell = span(box, 'key' + (wide ? ' wide' : /\d/.test(key) ? ' digit' : ''), '', 'div');
+      span(cell, 'above', wide ? '' : above);
+      const cap = span(cell, 'cap', '');
+      span(cap, '', key, 'b');
+      if (wide) {
+        span(cap, 'pc', '= ' + t(word));
+      } else {
+        span(cap, 'word', word);
+        span(cap, 'sym', sym);
+      }
+      span(cell, 'below', wide ? '' : below);
+    }
+  }
+
   // Feste Texte der Seite in der gewaehlten Sprache setzen
   function applyLanguage() {
     document.documentElement.lang = lang;
@@ -367,6 +489,7 @@
     for (const b of document.querySelectorAll('#langsw button')) {
       b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false');
     }
+    renderKeyboard();
     programTexts();
     listKey = '';
     renderList();
