@@ -32,11 +32,19 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 
 ## Quick start
 
-**Linux and macOS** need `python3`, `make` and a C++ compiler (the assembler is built from
-its source):
+**Linux and macOS**, the short way: get the files, open a terminal in their folder and run
+**`./start.sh`**:
 
     git clone <this repository> zxlab
     cd zxlab
+    ./start.sh
+
+It checks what is missing (Python 3, and for the first start `make` and a C++ compiler,
+because the assembler is built from its source) and says how to install it on your system.
+The first time it fetches the emulator and builds the assembler, then it starts the server
+and opens the page. Later the same command just starts the page. Leave the terminal open
+while you use the page. The single steps are there as well:
+
     ./setup.sh        # fetches the emulator, builds the assembler
     make serve        # http://127.0.0.1:8040/
 
@@ -60,7 +68,9 @@ In PowerShell write `.\setup.cmd`. In scripts, call Python directly: `python too
 Node.js is optional everywhere (it adds the syntax check to the build; screenshots need
 Node.js 20 or newer). Developed on Linux Mint 22 and run there and on Windows 11 (Python
 3.13, with and without Node.js): setup, build, server, the page with its editor, and the
-tools below. macOS is untested. Not tried on Windows yet: installing Python from `start.cmd`
+tools below. macOS is untested, the macOS part of `start.sh` included; on Linux `start.sh` has
+only run on a machine without a desktop, so opening the browser from it is untried. Not tried
+on Windows yet: installing Python from `start.cmd`
 on a machine without it, and the Python from the Microsoft Store.
 
 The setup downloads two things that are deliberately not part of this repository, each from

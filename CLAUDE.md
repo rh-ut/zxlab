@@ -43,11 +43,15 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
 - Leitlinie des Nutzers fuer die Installation: sie soll fuer wenig erfahrene Menschen so einfach
   wie moeglich sein. Unter Windows ist das `start.cmd`: ein Doppelklick sucht Python (und bietet
   die Installation ueber winget an), holt beim ersten Mal Emulator und Assembler, startet den
-  Server und oeffnet die Seite; laeuft der Server schon, oeffnet es nur die Seite. Fuer Linux und
-  macOS steht das Gegenstueck noch aus (offener Wunsch): eine Datei, etwa `start.sh`, die prueft,
-  was fehlt (python3, make, C++-Compiler), sagt, wie man es auf dem System installiert, beim
-  ersten Mal das Setup ausfuehrt und dann die Seite oeffnet. Neue Schritte gehoeren in diese eine
-  Datei, nicht als weiterer Handgriff in die README.
+  Server und oeffnet die Seite; laeuft der Server schon, oeffnet es nur die Seite. Unter Linux und
+  macOS ist es `./start.sh`: es prueft, was fehlt (python3, fuer den ersten Start auch make und
+  ein C++-Compiler), nennt den Installationsbefehl fuer das jeweilige System (apt, dnf, pacman,
+  zypper, apk, unter macOS `xcode-select --install`) und fuehrt ihn nicht selbst aus (sudo bleibt
+  beim Nutzer), ruft beim ersten Mal das Setup auf und startet dann den Server mit `--open`.
+  Bis Python gefunden ist, benutzt es nur die Shell selbst. Ohne Desktop (ueber SSH, Rechner ohne
+  Bildschirm) startet `--open` keinen Browser, sondern nennt die Adresse (`open_page` in
+  `tools/serve.py`). Neue Schritte gehoeren in diese beiden Dateien, nicht als weiterer Handgriff
+  in die README.
 - Unter dem Bild klappt `<details id="kbd">` die Tastatur des 48K auf (Tabelle `KEYS` in
   `web/index.html`, Texte `kbd_*` in `STR`) samt dem Weg in die Modi K, L, C, E, G, fuer alle, die
   im Emulator statt in der IDE tippen. `?keys` in der URL zeigt sie aufgeklappt. Die Wege sind im
@@ -96,10 +100,28 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   (zmakebas fehlt unter Windows), `film.py --mp4`, `tools/export.sh`, die Installation von Python
   aus `start.cmd` auf einem Rechner ohne Python, das Python aus dem Microsoft Store, der
   Doppelklick aus einem entpackten ZIP.
+- Stand Linux (26.12.2026, Linux Mint 22.3, Python 3.12, Node.js 22), nach der Windows-Runde:
+  gelaufen sind in einem frischen Klon `./start.sh` (Erststart, zweiter Start bei laufendem
+  Server, die Hinweise bei fehlenden Programmen), `./setup.sh --dev`, `make` und `make test`
+  (difftest 20118 Zeilen, convtest rund 46 000 Texte, je 0 Abweichungen); die gebauten Kassetten
+  sind Byte fuer Byte gleich `tapes/*.tap`, also gleich denen von Windows. Dazu `shot.mjs` fuer
+  hello, border, ut26 und ut26de, ein film.py-Bogen von ut26, die Seite im Browser (Englisch ohne
+  gespeicherte Wahl auch bei deutschem Browser, Umschalten, Tastatur in beiden Sprachen, anlegen,
+  Syntaxfehler, speichern, loeschen) und `tools/export.sh`. Nicht gelaufen: macOS ueberhaupt,
+  also auch der macOS-Teil von `start.sh` (`xcode-select`); das Oeffnen des Browsers aus
+  `start.sh` (der Rechner hat keinen Desktop); andere Distributionen als Mint (deren
+  Installationshinweise sind nur mit einer untergeschobenen os-release nachgestellt).
 - Windows und die Daten von ut26: Pillow hat dort kein Raqm und misst einige Glyphen einen Punkt
   anders. `tools/ut26_assets.py` liefert unter Windows deshalb andere `assets_*.inc` als unter
-  Linux (vermutete Ursache; der Unterschied selbst ist gemessen, mit Pillow 12.1 und 13.0). Der
-  Build erzeugt sie unter Windows darum nie von selbst; von dort erzeugte Daten nicht einchecken.
+  Linux (gemessen mit Pillow 12.1 und 13.0). Der Build erzeugt sie unter Windows darum nie von
+  selbst; von dort erzeugte Daten nicht einchecken. Unter Linux geprueft (Pillow 13.0 mit Raqm):
+  mit der freien Schrift entstehen genau die eingecheckten `assets_de.inc` und `assets_en.inc`.
+  Schaltet man dort Raqm ab (`ImageFont.truetype(..., layout_engine=ImageFont.Layout.BASIC)`),
+  aendern sich 28 bzw. 25 Zeilen, jeweils die Breite einer Glyphe um einen Punkt: Raqm ist also
+  die Ursache. Ob das Ergebnis ohne Raqm unter Linux Byte fuer Byte dem von Windows gleicht, ist
+  nicht verglichen. Wer die Daten auf allen Systemen gleich haben will, muesste den Generator
+  auf `Layout.BASIC` festlegen; das aendert aber die eingecheckten Daten und damit das Bild des
+  Intros leicht und ist bewusst nicht geschehen.
 - `shot.mjs` sucht den Browser dort, wo Playwright ihn auf dem jeweiligen System ablegt, oder
   unter `PLAYWRIGHT_BROWSERS_PATH`.
 - ut26 (das untrouble-Intro): Code in `src/ut26/intro.asm`, je Sprache ein Rahmen (`src/ut26.asm`

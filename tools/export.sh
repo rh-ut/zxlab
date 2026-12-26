@@ -13,7 +13,7 @@ PY=$SRC/tools/venv/bin/python
 cd "$SRC"
 
 FILES=(
-  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile setup.sh .gitignore .gitattributes
+  README.md README.de.md LICENSE NOTICE.md CLAUDE.md Makefile start.sh setup.sh .gitignore .gitattributes
   start.cmd setup.cmd serve.cmd build.cmd tools/findpy.cmd
   src/hello.bas src/border.asm src/ut26.asm src/ut26de.asm src/ut26/intro.asm src/lib/tape.inc
   assets/ut26/README.md assets/ut26/logo.svg assets/ut26/logo-3200.png

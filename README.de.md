@@ -33,11 +33,19 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 
 ## Schnellstart
 
-**Linux und macOS** brauchen `python3`, `make` und einen C++-Compiler (der Assembler wird
-aus seinem Quelltext gebaut):
+**Linux und macOS**, der kurze Weg: die Dateien holen, in ihrem Ordner ein Terminal öffnen und
+**`./start.sh`** aufrufen:
 
     git clone <dieses Repository> zxlab
     cd zxlab
+    ./start.sh
+
+Die Datei prüft, was fehlt (Python 3 und für den ersten Start `make` und ein C++-Compiler,
+weil der Assembler aus seinem Quelltext gebaut wird), und sagt, wie man es auf dem eigenen
+System installiert. Beim ersten Mal lädt sie den Emulator und baut den Assembler, dann startet
+sie den Server und öffnet die Seite. Später startet derselbe Aufruf nur noch die Seite. Das
+Terminal bleibt offen, solange man die Seite benutzt. Die einzelnen Schritte gibt es auch:
+
     ./setup.sh        # lädt den Emulator, baut den Assembler
     make serve        # http://127.0.0.1:8040/
 
@@ -61,7 +69,9 @@ In der PowerShell heißt es `.\setup.cmd`. In Skripten besser Python direkt aufr
 Node.js ist überall optional (es ergänzt den Build um die Syntaxprüfung; Screenshots brauchen
 Node.js 20 oder neuer). Entwickelt unter Linux Mint 22, gelaufen dort und unter Windows 11
 (Python 3.13, mit und ohne Node.js): Setup, Build, Server, die Seite mit ihrem Editor und die
-Werkzeuge weiter unten. macOS ist ungetestet. Unter Windows noch nicht ausprobiert: die
+Werkzeuge weiter unten. macOS ist ungetestet, auch der macOS-Teil von `start.sh`; unter Linux
+lief `start.sh` nur auf einem Rechner ohne Desktop, das Öffnen des Browsers ist dort also
+unerprobt. Unter Windows noch nicht ausprobiert: die
 Installation von Python aus `start.cmd` auf einem Rechner ohne Python, und das Python aus dem
 Microsoft Store.
 
