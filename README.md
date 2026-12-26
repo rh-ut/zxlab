@@ -51,7 +51,7 @@ and runs `make`. It listens on `127.0.0.1` only; do not expose it to a network y
 
 ## Writing programs
 
-**BASIC** – click *Neues BASIC-Programm* in the page, or put a text file in `src/`:
+**BASIC** – click *New BASIC program* in the page, or put a text file in `src/`:
 
     10 REM hello
     20 PRINT AT 10,8; INK 2;"HELLO SPECTRUM"
