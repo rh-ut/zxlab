@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 // Macht einen Screenshot vom laufenden Programm im Emulator.
 //
-//   node tools/shot.mjs <programm> [--wait 4] [--keys "text"] [--after 1] [--out datei.png] [--page] [--lang en]
+//   node tools/shot.mjs <programm> [--wait 4] [--keys "text"] [--edit "text"] [--after 1] [--out datei.png]
+//                                   [--page] [--element selektor] [--hide selektor] [--query keys] [--lang en]
 //
-// --wait   Sekunden bis zum Screenshot (bzw. bis zur Tasteneingabe)
-// --keys   Tasten, die danach getippt werden; {Enter}, {Space} usw. in Klammern
-// --after  Sekunden zwischen Tasteneingabe und Screenshot
-// --page   ganze Seite statt nur des Spectrum-Bilds
-// --lang   Sprache der Seite (de oder en) statt der des Browsers
+// --wait     Sekunden bis zum Screenshot (bzw. bis zur Tasteneingabe)
+// --keys     Tasten, die danach im Emulator getippt werden; {Enter}, {Space} usw. in Klammern
+// --edit     Text, der danach ans Ende des Editors der Seite getippt wird (Klammern wie bei --keys);
+//            gespeichert wird dabei nichts
+// --after    Sekunden zwischen Tasteneingabe und Screenshot
+// --page     ganze Seite statt nur des Spectrum-Bilds
+// --element  dieses Element der Seite (CSS-Selektor) statt des Spectrum-Bilds
+// --hide     dieses Element ausblenden, etwa '#status' mit der Uhrzeit des letzten Builds
+// --query    weitere Angaben fuer die Adresse der Seite, etwa keys (Tastatur aufgeklappt) oder machine=128
+// --lang     Sprache der Seite (de oder en) statt der gespeicherten
 import { chromium } from 'playwright-core';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -26,12 +32,16 @@ const flag = (name) => {
 const wait = Number(opt('wait', 4));
 const after = Number(opt('after', 1));
 const keys = opt('keys', '');
+const edit = opt('edit', '');
+const element = opt('element', '');
+const hide = opt('hide', '');
+const query = opt('query', '');
 const base = opt('url', process.env.ZXLAB_URL || 'http://127.0.0.1:8040/');
 const wholePage = flag('page');
 const lang = opt('lang', '');
 const program = args[0];
 if (!program) {
-  console.error('Aufruf: node tools/shot.mjs <programm> [--wait s] [--keys text] [--after s] [--out datei.png] [--page]');
+  console.error('Aufruf: node tools/shot.mjs <programm> [--wait s] [--keys text] [--edit text] [--after s] [--out datei.png] [--page] [--element selektor] [--hide selektor] [--query keys] [--lang en]');
   process.exit(2);
 }
 const out = opt('out', join('build', program + '.png'));
@@ -72,19 +82,31 @@ try {
   page.on('pageerror', (e) => console.error('Seitenfehler:', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.error('Konsole:', m.text()); });
   page.on('dialog', (d) => { console.error('Dialog:', d.message()); d.dismiss(); });
-  await page.goto(base + '?autostart' + (lang ? '&lang=' + lang : '') + '#' + encodeURIComponent(program));
+  await page.goto(base + '?autostart' + (lang ? '&lang=' + lang : '') + (query ? '&' + query : '')
+    + '#' + encodeURIComponent(program));
   const canvas = page.locator('#jsspeccy canvas');
   await canvas.waitFor({ timeout: 10000 });
   await sleep(wait);
+  const type = async (text, delay) => {
+    for (const part of text.split(/(\{[^}]+\})/).filter(Boolean)) {
+      if (part.startsWith('{')) await page.keyboard.press(part.slice(1, -1), { delay });
+      else await page.keyboard.type(part, { delay });
+    }
+  };
   if (keys) {
     await canvas.click();
-    for (const part of keys.split(/(\{[^}]+\})/).filter(Boolean)) {
-      if (part.startsWith('{')) await page.keyboard.press(part.slice(1, -1), { delay: 80 });
-      else await page.keyboard.type(part, { delay: 80 });
-    }
+    await type(keys, 80);
     await sleep(after);
   }
-  await (wholePage ? page : canvas).screenshot({ path: out });
+  if (edit) {
+    await page.locator('#editor').click();
+    await page.keyboard.press('Control+End');
+    await type(edit, 20);
+    await sleep(after);
+  }
+  if (hide) await page.addStyleTag({ content: hide + ' { visibility: hidden !important; }' });
+  const target = element ? page.locator(element).first() : wholePage ? page : canvas;
+  await target.screenshot({ path: out });
   console.log(out);
 } finally {
   await browser.close();

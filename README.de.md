@@ -31,6 +31,16 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 - **Ein Demo**, `ut26`: ein Zwei-Minuten-Intro für den 48K auf Englisch (`ut26`) und Deutsch
   (`ut26de`). Siehe unten.
 
+## Näher hingesehen
+
+| Der Editor lehnt ab, was der 48K ablehnen würde, und sagt warum | Die Tastatur des Spectrum und ihre Modi, unter dem Bild aufgeklappt |
+|---|---|
+| ![Der Editor mit einer abgelehnten Zeile und der Meldung darunter](docs/syntax.de.png) | ![Die Tastatur des 48K mit allen Beschriftungen und dem Weg in die Modi K, L, C, E und G](docs/keyboard.de.png) |
+
+`border`, das Assembler-Beispiel, lässt Farbstreifen durch den Rahmen laufen:
+
+![Das Beispiel border: Text in der Mitte, Farbstreifen ringsum](docs/border.png)
+
 ## Schnellstart
 
 **Linux und macOS**, der kurze Weg: die Dateien holen, in ihrem Ordner ein Terminal öffnen und
@@ -43,8 +53,9 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 Die Datei prüft, was fehlt (Python 3 und für den ersten Start `make` und ein C++-Compiler,
 weil der Assembler aus seinem Quelltext gebaut wird), und sagt, wie man es auf dem eigenen
 System installiert. Beim ersten Mal lädt sie den Emulator und baut den Assembler, dann startet
-sie den Server und öffnet die Seite. Später startet derselbe Aufruf nur noch die Seite. Das
-Terminal bleibt offen, solange man die Seite benutzt. Die einzelnen Schritte gibt es auch:
+sie den Server und öffnet die Seite. Später baut derselbe Aufruf die Programme neu (damit die
+Seite nach einem Update den aktuellen Stand zeigt) und startet die Seite. Das Terminal bleibt
+offen, solange man die Seite benutzt. Die einzelnen Schritte gibt es auch:
 
     ./setup.sh        # lädt den Emulator, baut den Assembler
     make serve        # http://127.0.0.1:8040/

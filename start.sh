@@ -3,8 +3,9 @@
 #
 # It checks what is missing (Python 3, and for the first start make and a C++ compiler)
 # and says how to install it on this system, fetches the emulator and builds the assembler
-# the first time, then starts the server and opens the page in the browser. If the server
-# is running already, it only opens the page. On Windows: start.cmd.
+# the first time, builds the tapes on every later start, then starts the server and opens
+# the page in the browser. If the server is running already, it builds and only opens the
+# page. On Windows: start.cmd.
 #
 #   ./start.sh [port] [host]      default: 8040 on 127.0.0.1
 #
@@ -95,6 +96,14 @@ if [ -z "$ready" ]; then
     echo
     echo "The setup did not finish. The lines above say why."
     exit 1
+  fi
+else
+  # The sources may be newer than the tapes (after an update): build before the page opens.
+  # A program that does not build must not keep the page from starting.
+  if ! python3 tools/build.py; then
+    echo
+    echo "Not every program could be built. The lines above say why."
+    echo "The page starts anyway."
   fi
 fi
 

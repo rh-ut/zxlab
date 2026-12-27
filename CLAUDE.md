@@ -20,7 +20,12 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   Umgehung bricht `tools/manifest.py` bei Kassettennamen ueber 7 Zeichen ab. Die Kassetten des
   Demos heissen bewusst kurz (ut26, ut26de), damit sie auch in einem unveraenderten JSSpeccy laden.
 - Pruefen im Browser-Emulator: `node tools/shot.mjs <name> [--wait s] [--keys "text{Enter}"] [--page]`
-  schreibt `build/<name>.png`. Immer ansehen, bevor etwas als fertig gilt.
+  schreibt `build/<name>.png`. Immer ansehen, bevor etwas als fertig gilt. Fuer Bilder der Seite:
+  `--edit "text{Enter}"` tippt ans Ende des Editors (gespeichert wird nichts), `--element selektor`
+  nimmt ein Element der Seite auf (`aside`: Liste und Editor, `section`: Emulator und Tastatur),
+  `--hide selektor` blendet eines aus, `--query keys` haengt Angaben an die Adresse. Die Bilder der README unter `docs/` entstehen so
+  bei jedem Export neu (`tools/export.sh`), `docs/border.png` und `docs/ut26.png` aus film.py:
+  ein neues Bild dort eintragen, nicht von Hand nach `docs/` legen.
 - Pruefen im Zeitraffer (nur Maschinencode): `tools/venv/bin/python tools/film.py <name> --sheet
   build/bogen.png --at 1,5,10` rechnet im SkoolKit-Simulator und schreibt Einzelbilder, Kontaktbogen,
   WAV oder MP4 (`--mp4`). `--watch symbol` meldet Werte aus `build/<name>.sym` je Bild. film.py legt
@@ -47,12 +52,13 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   jedem weiteren Start die Kassetten neu (`tools\build.py`; sonst zeigt die Seite nach einem
   Update der Quellen die alten, so am 27.12.2026 geschehen; ein Programm, das sich nicht bauen
   laesst, haelt den Start nicht auf), startet den Server und oeffnet die Seite; laeuft der
-  Server schon, baut es und oeffnet nur die Seite. `start.sh` baut beim Start noch nicht neu
-  (offen). Unter Linux und
+  Server schon, baut es und oeffnet nur die Seite. Unter Linux und
   macOS ist es `./start.sh`: es prueft, was fehlt (python3, fuer den ersten Start auch make und
   ein C++-Compiler), nennt den Installationsbefehl fuer das jeweilige System (apt, dnf, pacman,
   zypper, apk, unter macOS `xcode-select --install`) und fuehrt ihn nicht selbst aus (sudo bleibt
-  beim Nutzer), ruft beim ersten Mal das Setup auf und startet dann den Server mit `--open`.
+  beim Nutzer), ruft beim ersten Mal das Setup auf, baut wie `start.cmd` bei jedem weiteren
+  Start die Kassetten neu (`tools/build.py`; ein Fehler dabei haelt den Start nicht auf) und
+  startet dann den Server mit `--open`.
   Bis Python gefunden ist, benutzt es nur die Shell selbst. Ohne Desktop (ueber SSH, Rechner ohne
   Bildschirm) startet `--open` keinen Browser, sondern nennt die Adresse (`open_page` in
   `tools/serve.py`). Neue Schritte gehoeren in diese beiden Dateien, nicht als weiterer Handgriff
@@ -116,6 +122,10 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   also auch der macOS-Teil von `start.sh` (`xcode-select`); das Oeffnen des Browsers aus
   `start.sh` (der Rechner hat keinen Desktop); andere Distributionen als Mint (deren
   Installationshinweise sind nur mit einer untergeschobenen os-release nachgestellt).
+  Am 27.12.2026 dazu, wieder im frischen Klon: `start.sh` baut bei jedem weiteren Start (eine
+  fehlende Kassette entsteht neu; eine .bas-Datei mit Fehler wird gemeldet und haelt den Start
+  nicht auf, mit Node.js und ohne; ein zweiter Start bei laufendem Server baut und oeffnet nur
+  die Seite), und der Start aus dem entpackten ZIP von GitHub.
 - Windows und die Daten von ut26: Pillow hat dort kein Raqm und misst einige Glyphen einen Punkt
   anders. `tools/ut26_assets.py` liefert unter Windows deshalb andere `assets_*.inc` als unter
   Linux (gemessen mit Pillow 12.1 und 13.0). Der Build erzeugt sie unter Windows darum nie von

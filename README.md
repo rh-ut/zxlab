@@ -30,6 +30,16 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 - **A demo**, `ut26`: a two-minute intro for the 48K in English (`ut26`) and German (`ut26de`).
   See below.
 
+## A closer look
+
+| The editor refuses what the 48K would refuse, and says why | The Spectrum keyboard and its modes, unfolded below the screen |
+|---|---|
+| ![The editor with a refused line and the message below it](docs/syntax.png) | ![The keyboard of the 48K with all its legends and the way into the modes K, L, C, E and G](docs/keyboard.png) |
+
+`border`, the assembler example, runs colour stripes through the border:
+
+![The border example: text in the middle, colour stripes all around](docs/border.png)
+
 ## Quick start
 
 **Linux and macOS**, the short way: get the files, open a terminal in their folder and run
@@ -42,8 +52,9 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 It checks what is missing (Python 3, and for the first start `make` and a C++ compiler,
 because the assembler is built from its source) and says how to install it on your system.
 The first time it fetches the emulator and builds the assembler, then it starts the server
-and opens the page. Later the same command just starts the page. Leave the terminal open
-while you use the page. The single steps are there as well:
+and opens the page. Later the same command builds the programs again (so the page shows the
+current state after an update) and starts the page. Leave the terminal open while you use
+the page. The single steps are there as well:
 
     ./setup.sh        # fetches the emulator, builds the assembler
     make serve        # http://127.0.0.1:8040/

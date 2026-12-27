@@ -25,7 +25,7 @@ end of the file is dropped (the original reads past the end of its buffer there)
   -n NAME   name in the tape header, at most 10 characters
   -r        raw: only the program, without the tape framing
 
-Messages are German or, with ZXLAB_LANG=en, English.
+Messages are English or, with ZXLAB_LANG=de, German.
 """
 import math
 import os
@@ -94,7 +94,7 @@ class BasError(Exception):
 
     def __init__(self, line, key, lang=None):
         self.line, self.key = line, key
-        english = (lang or os.environ.get("ZXLAB_LANG", "de")).lower().startswith("en")
+        english = not (lang or os.environ.get("ZXLAB_LANG", "en")).lower().startswith("de")
         text = MESSAGES[key][1 if english else 0]
         where = ("line %d: " if english else "Textzeile %d: ") % line if line else ""
         super().__init__(where + text)

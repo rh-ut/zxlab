@@ -57,12 +57,22 @@ python3 "$DST/tools/serve.py" $PORT 127.0.0.1 >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 sleep 1
-(cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --lang en --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.png" >/dev/null)
-(cd "$SRC" && node tools/shot.mjs hello --wait 5 --page --lang de --url "http://127.0.0.1:$PORT/" --out "$DST/docs/zxlab.de.png" >/dev/null)
+shot() { (cd "$SRC" && node tools/shot.mjs "$@" --url "http://127.0.0.1:$PORT/" >/dev/null); }
+shot hello --wait 5 --page --lang en --out "$DST/docs/zxlab.png"
+shot hello --wait 5 --page --lang de --out "$DST/docs/zxlab.de.png"
+# Eine Zeile, die der Editor ablehnt (nur getippt, nicht gespeichert), und die aufgeklappte Tastatur.
+# Die Zeile mit der Uhrzeit des Builds ist ausgeblendet, damit das Bild bei jedem Lauf dasselbe ist.
+shot hello --wait 3 --lang en --edit '160 PRNT "hi"{Enter}' --element aside --hide '#status' --out "$DST/docs/syntax.png"
+shot hello --wait 3 --lang de --edit '160 PRNT "hi"{Enter}' --element aside --hide '#status' --out "$DST/docs/syntax.de.png"
+shot hello --wait 3 --lang en --query keys --element section --out "$DST/docs/keyboard.png"
+shot hello --wait 3 --lang de --query keys --element section --out "$DST/docs/keyboard.de.png"
 kill $SERVER 2>/dev/null || true
 trap - EXIT
 "$PY" "$SRC/tools/film.py" "$DST/web/tapes/ut26.tap" --seconds 112 \
   --sheet "$DST/docs/ut26.png" --at 8,13.2,27,49,66,82,94,104 --cols 4 --scale 1 >/dev/null
+# border aus dem Simulator statt aus dem Browser: dort ist das Bild bei jedem Lauf dasselbe
+"$PY" "$SRC/tools/film.py" "$DST/web/tapes/border.tap" --seconds 2 \
+  --png "$DST/docs/border.png" --at 1.5 --scale 2 >/dev/null
 
 # Aufraeumen: nichts Erzeugtes ausser tapes/ und docs/ bleibt liegen
 rm -f "$DST/tools/bin" "$DST/web/jsspeccy"
