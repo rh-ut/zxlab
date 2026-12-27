@@ -19,7 +19,8 @@ then double-click `start.cmd` (Windows) or run `./start.sh` (Linux, macOS). More
   started in the emulator. The page speaks English (the default) and German (switch in the
   header), lets you pick the model (48K, 128K, Pentagon) and delete programs; deleted sources
   go to `trash/`. Below the screen the Spectrum's keyboard can be unfolded, with the way into
-  each of its modes (K, L, C, E, G), for typing straight into the emulator.
+  each of its modes (K, L, C, E, G), for typing straight into the emulator. Tapes and snapshots
+  from elsewhere (`.tap`, `.tzx`, `.z80`, `.sna`) load through the emulator's own File menu.
 - **An instant syntax check that follows the 48K ROM.** Keywords are entered through
   suggestions: type `L` and you are offered `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`; type `E`
   and only `LET` remains. Suggestions depend on the position in the line (after `IF a=1` a `t`

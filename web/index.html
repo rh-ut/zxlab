@@ -181,6 +181,7 @@
   <section>
     <div id="jsspeccy"></div>
     <p class="hint" data-t-html="hint_keys"></p>
+    <p class="hint" data-t-html="hint_tape"></p>
     <details id="kbd">
       <summary data-t="kbd_title"></summary>
       <div id="keys" aria-hidden="true"></div>
@@ -238,6 +239,10 @@
       machine: 'Modell', machine_title: 'Welchen Spectrum der Emulator nachbildet',
       hint_keys: 'Erst ins Bild klicken, dann tippen. <kbd>Shift</kbd> = Caps Shift, ' +
         '<kbd>Strg</kbd> = Symbol Shift, Pfeiltasten und <kbd>Backspace</kbd> funktionieren direkt.',
+      hint_tape: 'Eine eigene Kassette oder ein Schnappschuss (.tap, .tzx, .z80, .sna) lädt über ' +
+        '<kbd>File</kbd> › <kbd>Open...</kbd> über dem Bild oder den Ordner-Knopf darunter und startet ' +
+        'von selbst. Der Kassetten-Knopf lässt nur das Band laufen, für ein Programm, das mit ' +
+        '<kbd>LOAD ""</kbd> darauf wartet.',
       kbd_title: 'Tastatur des Spectrum und ihre Modi',
       kbd_caps: 'Shift', kbd_sym: 'Strg', kbd_enter: 'Enter', kbd_space: 'Leertaste',
       kbd_legend: 'Auf der Taste: <span class="w">Buchstabe und Befehl</span>, <span class="r">Zeichen mit Symbol Shift</span>. ' +
@@ -304,6 +309,10 @@
       machine: 'Model', machine_title: 'Which Spectrum the emulator imitates',
       hint_keys: 'Click into the screen first, then type. <kbd>Shift</kbd> = Caps Shift, ' +
         '<kbd>Ctrl</kbd> = Symbol Shift, the arrow keys and <kbd>Backspace</kbd> work directly.',
+      hint_tape: 'A tape or snapshot of your own (.tap, .tzx, .z80, .sna) loads through ' +
+        '<kbd>File</kbd> › <kbd>Open...</kbd> above the screen or the folder button below it, and starts ' +
+        'by itself. The cassette button only runs the tape, for a program that is waiting for it with ' +
+        '<kbd>LOAD ""</kbd>.',
       kbd_title: 'The Spectrum keyboard and its modes',
       kbd_caps: 'Shift', kbd_sym: 'Ctrl', kbd_enter: 'Enter', kbd_space: 'Space bar',
       kbd_legend: 'On the key: <span class="w">letter and command</span>, <span class="r">character with Symbol Shift</span>. ' +
