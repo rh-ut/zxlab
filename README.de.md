@@ -43,8 +43,9 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 Die Datei prüft, was fehlt (Python 3 und für den ersten Start `make` und ein C++-Compiler,
 weil der Assembler aus seinem Quelltext gebaut wird), und sagt, wie man es auf dem eigenen
 System installiert. Beim ersten Mal lädt sie den Emulator und baut den Assembler, dann startet
-sie den Server und öffnet die Seite. Später startet derselbe Aufruf nur noch die Seite. Das
-Terminal bleibt offen, solange man die Seite benutzt. Die einzelnen Schritte gibt es auch:
+sie den Server und öffnet die Seite. Später baut derselbe Aufruf die Programme neu (damit die
+Seite nach einem Update den aktuellen Stand zeigt) und startet die Seite. Das Terminal bleibt
+offen, solange man die Seite benutzt. Die einzelnen Schritte gibt es auch:
 
     ./setup.sh        # lädt den Emulator, baut den Assembler
     make serve        # http://127.0.0.1:8040/

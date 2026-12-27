@@ -47,12 +47,13 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   jedem weiteren Start die Kassetten neu (`tools\build.py`; sonst zeigt die Seite nach einem
   Update der Quellen die alten, so am 27.12.2026 geschehen; ein Programm, das sich nicht bauen
   laesst, haelt den Start nicht auf), startet den Server und oeffnet die Seite; laeuft der
-  Server schon, baut es und oeffnet nur die Seite. `start.sh` baut beim Start noch nicht neu
-  (offen). Unter Linux und
+  Server schon, baut es und oeffnet nur die Seite. Unter Linux und
   macOS ist es `./start.sh`: es prueft, was fehlt (python3, fuer den ersten Start auch make und
   ein C++-Compiler), nennt den Installationsbefehl fuer das jeweilige System (apt, dnf, pacman,
   zypper, apk, unter macOS `xcode-select --install`) und fuehrt ihn nicht selbst aus (sudo bleibt
-  beim Nutzer), ruft beim ersten Mal das Setup auf und startet dann den Server mit `--open`.
+  beim Nutzer), ruft beim ersten Mal das Setup auf, baut wie `start.cmd` bei jedem weiteren
+  Start die Kassetten neu (`tools/build.py`; ein Fehler dabei haelt den Start nicht auf) und
+  startet dann den Server mit `--open`.
   Bis Python gefunden ist, benutzt es nur die Shell selbst. Ohne Desktop (ueber SSH, Rechner ohne
   Bildschirm) startet `--open` keinen Browser, sondern nennt die Adresse (`open_page` in
   `tools/serve.py`). Neue Schritte gehoeren in diese beiden Dateien, nicht als weiterer Handgriff
