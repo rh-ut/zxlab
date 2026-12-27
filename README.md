@@ -30,6 +30,16 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 - **A demo**, `ut26`: a two-minute intro for the 48K in English (`ut26`) and German (`ut26de`).
   See below.
 
+## A closer look
+
+| The editor refuses what the 48K would refuse, and says why | The Spectrum keyboard and its modes, unfolded below the screen |
+|---|---|
+| ![The editor with a refused line and the message below it](docs/syntax.png) | ![The keyboard of the 48K with all its legends and the way into the modes K, L, C, E and G](docs/keyboard.png) |
+
+`border`, the assembler example, runs colour stripes through the border:
+
+![The border example: text in the middle, colour stripes all around](docs/border.png)
+
 ## Quick start
 
 **Linux and macOS**, the short way: get the files, open a terminal in their folder and run

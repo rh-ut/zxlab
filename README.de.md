@@ -31,6 +31,16 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 - **Ein Demo**, `ut26`: ein Zwei-Minuten-Intro für den 48K auf Englisch (`ut26`) und Deutsch
   (`ut26de`). Siehe unten.
 
+## Näher hingesehen
+
+| Der Editor lehnt ab, was der 48K ablehnen würde, und sagt warum | Die Tastatur des Spectrum und ihre Modi, unter dem Bild aufgeklappt |
+|---|---|
+| ![Der Editor mit einer abgelehnten Zeile und der Meldung darunter](docs/syntax.de.png) | ![Die Tastatur des 48K mit allen Beschriftungen und dem Weg in die Modi K, L, C, E und G](docs/keyboard.de.png) |
+
+`border`, das Assembler-Beispiel, lässt Farbstreifen durch den Rahmen laufen:
+
+![Das Beispiel border: Text in der Mitte, Farbstreifen ringsum](docs/border.png)
+
 ## Schnellstart
 
 **Linux und macOS**, der kurze Weg: die Dateien holen, in ihrem Ordner ein Terminal öffnen und
