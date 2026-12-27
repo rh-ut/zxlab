@@ -20,7 +20,8 @@ Näheres unter [Schnellstart](#schnellstart).
   deutsch (Umschalter im Kopf), das Modell ist wählbar (48K, 128K, Pentagon), Programme lassen
   sich löschen; gelöschte Quellen wandern nach `trash/`. Unter dem Bild lässt sich die Tastatur
   des Spectrum aufklappen, samt dem Weg in jeden ihrer Modi (K, L, C, E, G), für alle, die
-  direkt im Emulator tippen.
+  direkt im Emulator tippen. Kassetten und Schnappschüsse von anderswo (`.tap`, `.tzx`, `.z80`,
+  `.sna`) lädt man über das File-Menü des Emulators.
 - **Eine Sofort-Syntaxprüfung nach den Regeln des 48K-ROM.** Schlüsselwörter kommen über
   Vorschläge: Nach `L` erscheinen `LET`, `LIST`, `LLIST`, `LOAD`, `LPRINT`, nach `E` bleibt nur
   `LET`. Die Vorschläge richten sich nach der Stelle in der Zeile (nach `IF a=1` bietet `t` nur
