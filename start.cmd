@@ -1,7 +1,7 @@
 @echo off
 rem zxlab for Windows - the one file to start: double-click it.
 rem It looks for Python 3 (and offers to install it), fetches the emulator and the
-rem assembler the first time, then starts the server and opens the page in the browser.
+rem assembler the first time, builds the tapes, then starts the server and opens the page.
 setlocal
 cd /d "%~dp0"
 title zxlab
@@ -19,7 +19,7 @@ set "READY=1"
 if not exist web\jsspeccy\jsspeccy.js set "READY="
 if not exist tools\bin\sjasmplus.exe set "READY="
 if not exist web\tapes\index.json set "READY="
-if defined READY goto serve
+if defined READY goto build
 echo First start: fetching the emulator and the assembler. This takes a moment
 echo and needs the internet.
 %PY% tools\setup.py
@@ -28,6 +28,16 @@ if errorlevel 1 (
   echo The setup did not finish. The lines above say why.
   pause
   exit /b 1
+)
+goto serve
+:build
+rem The sources may be newer than the tapes (after an update): build before the page opens.
+rem A program that does not build must not keep the page from starting.
+%PY% tools\build.py
+if errorlevel 1 (
+  echo.
+  echo Not every program could be built. The lines above say why.
+  echo The page starts anyway.
 )
 :serve
 echo.

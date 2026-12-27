@@ -51,7 +51,8 @@ while you use the page. The single steps are there as well:
 **Windows**, the short way: get the files as a ZIP from GitHub (Code, Download ZIP), unpack
 them and double-click **`start.cmd`**. It looks for Python 3 and offers to install it if it
 is missing, fetches the emulator and the assembler the first time, then starts the server
-and opens the page. Later the same double click just starts the page. Windows may ask
+and opens the page. Later the same double click builds the programs again (so the page
+shows the current state after an update) and starts the page. Windows may ask
 whether you really want to run a file from the internet: that is the question to say yes to.
 Leave the window open while you use the page.
 
