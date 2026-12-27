@@ -149,6 +149,15 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   dort nennt jede Datei einzeln: neue Dateien eintragen, sonst fehlen sie im Paket; nur eigene Dateien,
   Daten mit freier Schrift neu erzeugt, Pruefung auf private Spuren). Nichts davon veroeffentlichen,
   ohne dass der Nutzer es ausdruecklich freigibt.
+- Download-Seite: `docs/index.html` ist die Seite fuer Leute, die zxlab noch nicht haben (was es
+  ist, der Download als ZIP, der Start in drei Schritten). GitHub Pages liefert sie aus `docs/`
+  auf `main` aus, als https://rh-ut.github.io/zxlab/ (im Repo als Website eingetragen): ein Push
+  nach `main` aendert sie also sofort. Wunsch des Nutzers: der Download soll fuer Laien sofort zu finden sein; aus demselben
+  Grund steht der ZIP-Link ganz oben in beiden READMEs. Die Seite kommt ohne Skripte aus und laedt
+  nichts von fremden Servern (keine Web-Schriften). Sie ist englisch und mit `#de` in der Adresse
+  deutsch: beide Fassungen stehen in der Datei, CSS schaltet um, jede Aenderung also zweimal
+  machen. Die Schritte dort muessen zum Schnellstart der READMEs passen. Die Bilder daneben
+  erzeugt der Export.
 - Git: Der Nutzer will seine eigene E-Mail-Adresse nicht in der Historie. Commits tragen seinen
   Namen und die Noreply-Adresse seines GitHub-Kontos. Pull Requests nicht ueber die GitHub-Seite
   und nicht mit `gh pr merge` zusammenfuehren, solange im Konto nicht "Keep my email addresses

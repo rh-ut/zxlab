@@ -4,6 +4,10 @@
 im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird erst mit ENTER
 übernommen, und nur, wenn das ROM des Spectrum sie annehmen würde.
 
+**[zxlab herunterladen (ZIP)](https://github.com/rh-ut/zxlab/archive/refs/heads/main.zip)**,
+entpacken, dann `start.cmd` doppelt anklicken (Windows) oder `./start.sh` aufrufen (Linux, macOS).
+Näheres unter [Schnellstart](#schnellstart).
+
 ![Die zxlab-Seite: links der Emulator, rechts Programmliste und BASIC-Editor](docs/zxlab.de.png)
 
 *English version: [README.md](README.md)*
@@ -46,7 +50,7 @@ im Browser sehen. Der Editor verhält sich wie das Original: Eine Zeile wird ers
 **Linux und macOS**, der kurze Weg: die Dateien holen, in ihrem Ordner ein Terminal öffnen und
 **`./start.sh`** aufrufen:
 
-    git clone <dieses Repository> zxlab
+    git clone https://github.com/rh-ut/zxlab.git
     cd zxlab
     ./start.sh
 
