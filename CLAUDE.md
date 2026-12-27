@@ -43,8 +43,12 @@ der Nutzer sieht das Ergebnis im Browser-Emulator (JSSpeccy 3).
   verlangen ihn selbst (`ZXLAB_LANG=de`).
 - Leitlinie des Nutzers fuer die Installation: sie soll fuer wenig erfahrene Menschen so einfach
   wie moeglich sein. Unter Windows ist das `start.cmd`: ein Doppelklick sucht Python (und bietet
-  die Installation ueber winget an), holt beim ersten Mal Emulator und Assembler, startet den
-  Server und oeffnet die Seite; laeuft der Server schon, oeffnet es nur die Seite. Unter Linux und
+  die Installation ueber winget an), holt beim ersten Mal Emulator und Assembler, baut bei
+  jedem weiteren Start die Kassetten neu (`tools\build.py`; sonst zeigt die Seite nach einem
+  Update der Quellen die alten, so am 27.12.2026 geschehen; ein Programm, das sich nicht bauen
+  laesst, haelt den Start nicht auf), startet den Server und oeffnet die Seite; laeuft der
+  Server schon, baut es und oeffnet nur die Seite. `start.sh` baut beim Start noch nicht neu
+  (offen). Unter Linux und
   macOS ist es `./start.sh`: es prueft, was fehlt (python3, fuer den ersten Start auch make und
   ein C++-Compiler), nennt den Installationsbefehl fuer das jeweilige System (apt, dnf, pacman,
   zypper, apk, unter macOS `xcode-select --install`) und fuehrt ihn nicht selbst aus (sudo bleibt

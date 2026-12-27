@@ -52,7 +52,8 @@ Terminal bleibt offen, solange man die Seite benutzt. Die einzelnen Schritte gib
 **Windows**, der kurze Weg: die Dateien als ZIP von GitHub holen (Code, Download ZIP),
 entpacken und **`start.cmd`** doppelt anklicken. Die Datei sucht Python 3 und bietet an, es
 zu installieren, falls es fehlt, lädt beim ersten Mal den Emulator und den Assembler, startet
-dann den Server und öffnet die Seite. Später startet derselbe Doppelklick nur noch die Seite.
+dann den Server und öffnet die Seite. Später baut derselbe Doppelklick die Programme neu
+(damit die Seite nach einem Update den aktuellen Stand zeigt) und startet die Seite.
 Windows fragt unter Umständen nach, ob eine Datei aus dem Internet wirklich laufen soll: das
 ist die Frage, die man bejaht. Das Fenster bleibt offen, solange man die Seite benutzt.
 
