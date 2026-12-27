@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zxlab · BASIC and Z80 assembler for the ZX Spectrum, in the browser</title>
+<meta name="description" content="Write Sinclair BASIC and Z80 assembler for the ZX Spectrum 48K and see it run in your browser. Free download for Windows, Linux and macOS.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="zxlab: BASIC and Z80 assembler for the ZX Spectrum, in the browser">
+<meta property="og:description" content="An editor that follows the 48K ROM, and an emulator next to it. Free download for Windows, Linux and macOS.">
+<meta property="og:url" content="https://rh-ut.github.io/zxlab/">
+<meta property="og:image" content="https://rh-ut.github.io/zxlab/zxlab.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M5 16l4-16h2l-4 16z' fill='%23d7262b'/%3E%3Cpath d='M7 16l4-16h2l-4 16z' fill='%23e8c81a'/%3E%3Cpath d='M9 16l4-16h2l-4 16z' fill='%231fa64a'/%3E%3Cpath d='M11 16l4-16h1v4l-3 12z' fill='%231aa7c9'/%3E%3C/svg%3E">
+<!--
+  The page people get before they have zxlab: what it is, the download, how to start it.
+  Served by GitHub Pages from docs/ on main. No scripts, no fonts or files from other servers.
+  English is shown by default, German with #de in the address. The pictures next to this file
+  are made by tools/export.sh. Keep the steps in line with "Quick start" in the README.
+-->
+<style>
+  :root {
+    --case: #000; --bg: #17171a; --panel: #212126; --line: #34343c; --text: #e8e6df; --dim: #9a978d;
+    --red: #d7262b; --yellow: #e8c81a; --green: #1fa64a; --cyan: #1aa7c9;
+    --rubber: #8b8e9b; --legend-green: #6fd08c; --legend-red: #ff7b72;
+    --mono: ui-monospace, "DejaVu Sans Mono", Consolas, "Liberation Mono", monospace;
+    --legend: system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 60px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--mono); }
+  a { color: var(--cyan); }
+  a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  code { font: inherit; color: #fff; background: var(--panel); border: 1px solid var(--line); padding: 0 5px; white-space: nowrap; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  /* The black case of the 48K with its four stripes, as in zxlab itself */
+  header {
+    display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 20px;
+    background: var(--case); position: relative; overflow: hidden;
+  }
+  header .name { font-size: 18px; font-weight: 700; letter-spacing: 0.08em; }
+  header .grow { flex: 1; }
+  .langsw { display: flex; margin-right: 150px; }
+  .langsw a { color: var(--dim); text-decoration: none; border: 1px solid var(--line); padding: 2px 6px; font-size: 15px; }
+  .langsw a + a { border-left: 0; }
+  .langsw a:hover { border-color: var(--dim); }
+  .langsw .en, body:has(#de:target) .langsw .de { color: #000; background: var(--yellow); border-color: var(--yellow); }
+  body:has(#de:target) .langsw .en { color: var(--dim); background: none; border-color: var(--line); }
+  header .stripes {
+    position: absolute; right: 40px; top: -20px; width: 72px; height: 100px; transform: skewX(-28deg);
+    background: linear-gradient(90deg, var(--red) 0 25%, var(--yellow) 25% 50%, var(--green) 50% 75%, var(--cyan) 75% 100%);
+  }
+  @media (max-width: 520px) { .langsw { margin-right: 96px; } header .stripes { right: 18px; width: 56px; } }
+
+  /* One page per language; German takes over with #de */
+  main { max-width: 1100px; margin: 0 auto; padding: 56px 20px; }
+  #de { display: none; }
+  #de:target { display: block; }
+  body:has(#de:target) #en { display: none; }
+
+  h1 { font-size: clamp(25px, 4.3vw, 44px); line-height: 1.16; letter-spacing: -0.01em; margin: 0 0 18px; max-width: 31ch; text-wrap: balance; }
+  h1 span { display: block; color: var(--dim); }
+  .lead { max-width: 62ch; margin: 0 0 34px; color: var(--text); }
+
+  /* The download. On the Spectrum the J key is LOAD. */
+  .load { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin: 0 0 44px; }
+  .jkey { display: grid; justify-items: center; gap: 3px; font: 700 11px/1 var(--legend); letter-spacing: 0.04em; }
+  .jkey .above { color: var(--legend-green); }
+  .jkey .below { color: var(--legend-red); }
+  .jkey .cap {
+    display: grid; grid-template-columns: auto auto; align-items: start; column-gap: 12px; row-gap: 5px;
+    width: 76px; padding: 9px 10px 10px; border-radius: 9px; color: #fff;
+    background: linear-gradient(#9da0ac, var(--rubber) 55%, #7b7e8b);
+    box-shadow: 0 4px 0 #4f515b, 0 5px 0 1px #000;
+  }
+  .jkey .cap b { font-size: 27px; line-height: 0.9; }
+  .jkey .cap .sym { justify-self: end; font-size: 17px; line-height: 0.8; color: #a3120f; }
+  .jkey .cap .word { grid-column: 1 / -1; font-size: 13px; }
+  .load:has(.download:hover) .cap, .load:has(.download:focus-visible) .cap {
+    transform: translateY(3px); box-shadow: 0 1px 0 #4f515b, 0 2px 0 1px #000;
+  }
+  @media (prefers-reduced-motion: no-preference) { .jkey .cap { transition: transform 0.08s, box-shadow 0.08s; } }
+  .download {
+    display: inline-block; font-size: 20px; font-weight: 700; color: #fff; background: var(--green);
+    text-decoration: none; padding: 12px 22px; border: 1px solid #27c45a;
+  }
+  .download:hover { background: #23b552; }
+  .download:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .meta { margin: 9px 0 0; font-size: 13.5px; color: var(--dim); }
+  .shot { border: 1px solid var(--line); }
+
+  h2 { font-size: 13px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin: 64px 0 18px; }
+
+  /* The three steps are numbered the way a Spectrum numbers lines */
+  .listing { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .listing li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 0 14px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .listing .ln { text-align: right; color: var(--yellow); font-weight: 700; }
+  .listing p { margin: 0; max-width: 68ch; }
+  .listing p + p { margin-top: 6px; }
+  .listing b { color: #fff; }
+  .notes { margin: 20px 0 0; padding: 0 0 0 calc(3.2em + 14px); list-style: none; color: var(--dim); font-size: 14.5px; max-width: calc(68ch + 3.2em + 14px); }
+  .notes li { margin: 0 0 7px; }
+  @media (max-width: 520px) { .notes { padding-left: 0; } .listing li { grid-template-columns: 2.2em minmax(0, 1fr); } }
+
+  .figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 34px; align-items: start; }
+  .figs > div { display: grid; gap: 30px; }
+  @media (max-width: 760px) { .figs { grid-template-columns: minmax(0, 1fr); } }
+  figure { margin: 0; }
+  figure img { border: 1px solid var(--line); }
+  figcaption { margin-top: 9px; font-size: 14.5px; color: var(--dim); max-width: 56ch; }
+  figcaption b { color: var(--text); font-weight: 400; }
+
+  footer { margin-top: 68px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+  footer p { margin: 0 0 9px; max-width: 86ch; }
+  footer a { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <span class="name">zxlab</span>
+  <span class="grow"></span>
+  <nav class="langsw" aria-label="Language / Sprache">
+    <a class="de" href="#de" lang="de" title="Deutsch">DE</a><a class="en" href="#en" lang="en" title="English">EN</a>
+  </nav>
+  <span class="stripes" aria-hidden="true"></span>
+</header>
+
+<main id="en" lang="en">
+  <h1>Write BASIC and Z80 assembler for the ZX Spectrum. <span>See it run in your browser.</span></h1>
+  <p class="lead">zxlab puts an editor and an emulator on one page. The editor takes a line only when
+    you press ENTER, and only if the ROM of the 48K would take it, just like the real machine.</p>
+
+  <div class="load">
+    <span class="jkey" aria-hidden="true">
+      <span class="above">VAL</span>
+      <span class="cap"><b>J</b><span class="sym">&minus;</span><span class="word">LOAD</span></span>
+      <span class="below">VAL$</span>
+    </span>
+    <div>
+      <a class="download" href="https://github.com/rh-ut/zxlab/archive/refs/heads/main.zip">Download zxlab</a>
+      <p class="meta">ZIP, 0.5 MB · Windows, Linux, macOS · free software (GPL-3.0)</p>
+    </div>
+  </div>
+
+  <img class="shot" src="zxlab.png" width="1280" height="800"
+       alt="The zxlab page: the emulator runs the program on the left, the program list and the BASIC editor are on the right.">
+
+  <h2>How to start it</h2>
+  <ol class="listing">
+    <li><span class="ln" aria-hidden="true">10</span>
+      <p><b>Download</b> the ZIP and unpack it, anywhere you like.</p></li>
+    <li><span class="ln" aria-hidden="true">20</span>
+      <div><p><b>Windows:</b> double-click <code>start.cmd</code> in the unpacked folder.</p>
+      <p><b>Linux, macOS:</b> open a terminal in the folder and run <code>./start.sh</code></p></div></li>
+    <li><span class="ln" aria-hidden="true">30</span>
+      <p><b>The page opens</b> in your browser. Pick <code>hello</code>, change a line and press
+      “Save &amp; run”.</p></li>
+  </ol>
+  <ul class="notes">
+    <li>The first start needs the internet: it fetches the emulator and the assembler.</li>
+    <li>Windows needs Python 3. If it is missing, <code>start.cmd</code> offers to install it.
+      Windows may also ask whether a file from the internet may run: that is the question to say yes to.</li>
+    <li>Linux and macOS need Python 3 and, once, <code>make</code> and a C++ compiler.
+      <code>./start.sh</code> says how to install what is missing.</li>
+    <li>It has run on Windows 11 and Linux Mint. macOS is untested so far.</li>
+  </ul>
+
+  <h2>What you get</h2>
+  <div class="figs">
+    <div>
+      <figure>
+        <img loading="lazy" src="syntax.png" width="576" height="930"
+             alt="The editor with a program. The last line says PRNT instead of PRINT and is marked; below it the message: Not accepted. A command belongs here.">
+        <figcaption><b>An editor that checks like the 48K.</b> A line with a mistake is not taken,
+          and the message says what belongs there. Keywords come as suggestions while you type.</figcaption>
+      </figure>
+      <figure>
+        <img loading="lazy" src="border.png" width="640" height="480"
+             alt="A Spectrum screen with the text Z80 ASSEMBLER RUNNING and colour stripes in the border.">
+        <figcaption><b>Assembler as well.</b> A text file becomes a tape with one command;
+          this is the example <code>border</code>.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <img loading="lazy" src="keyboard.png" width="640" height="1269"
+           alt="The emulator, and below it the keyboard of the 48K with all its legends and the way into the modes K, L, C, E and G.">
+      <figcaption><b>The keyboard of the 48K, with every legend.</b> It unfolds below the screen
+        and shows the way into each mode, for typing straight into the emulator.</figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    <p>Source code, the full description and the place for questions:
+      <a href="https://github.com/rh-ut/zxlab">github.com/rh-ut/zxlab</a>.
+      zxlab is free software under the GPL, version 3 or later.</p>
+    <p>The emulator is JSSpeccy 3 by Matt Westcott, the assembler is sjasmplus. Neither is part of the
+      download; the first start fetches them from their authors.</p>
+    <p>ZX Spectrum and Sinclair are trademarks of their respective owners. zxlab is a hobby project
+      and is not affiliated with or endorsed by them.</p>
+  </footer>
+</main>
+
+<main id="de" lang="de">
+  <h1>BASIC und Z80-Assembler für den ZX Spectrum schreiben. <span>Und im Browser laufen sehen.</span></h1>
+  <p class="lead">zxlab bringt einen Editor und einen Emulator auf eine Seite. Der Editor übernimmt eine
+    Zeile erst mit ENTER, und nur, wenn das ROM des 48K sie annehmen würde, wie beim Original.</p>
+
+  <div class="load">
+    <span class="jkey" aria-hidden="true">
+      <span class="above">VAL</span>
+      <span class="cap"><b>J</b><span class="sym">&minus;</span><span class="word">LOAD</span></span>
+      <span class="below">VAL$</span>
+    </span>
+    <div>
+      <a class="download" href="https://github.com/rh-ut/zxlab/archive/refs/heads/main.zip">zxlab herunterladen</a>
+      <p class="meta">ZIP, 0,5 MB · Windows, Linux, macOS · freie Software (GPL-3.0)</p>
+    </div>
+  </div>
+
+  <img class="shot" loading="lazy" src="zxlab.de.png" width="1280" height="800"
+       alt="Die zxlab-Seite: links läuft das Programm im Emulator, rechts stehen die Programmliste und der BASIC-Editor.">
+
+  <h2>So startest du es</h2>
+  <ol class="listing">
+    <li><span class="ln" aria-hidden="true">10</span>
+      <p><b>Lade</b> das ZIP herunter und entpacke es an einen beliebigen Ort.</p></li>
+    <li><span class="ln" aria-hidden="true">20</span>
+      <div><p><b>Windows:</b> im entpackten Ordner <code>start.cmd</code> doppelt anklicken.</p>
+      <p><b>Linux, macOS:</b> im Ordner ein Terminal öffnen und <code>./start.sh</code> aufrufen.</p></div></li>
+    <li><span class="ln" aria-hidden="true">30</span>
+      <p><b>Die Seite öffnet sich</b> im Browser. Wähle <code>hello</code>, ändere eine Zeile und klicke
+      auf „Speichern &amp; starten“.</p></li>
+  </ol>
+  <ul class="notes">
+    <li>Der erste Start braucht Internet: Er lädt den Emulator und den Assembler.</li>
+    <li>Windows braucht Python 3. Fehlt es, bietet <code>start.cmd</code> die Installation an.
+      Windows fragt unter Umständen, ob eine Datei aus dem Internet laufen darf: Das ist die Frage,
+      die man bejaht.</li>
+    <li>Linux und macOS brauchen Python 3 und einmalig <code>make</code> und einen C++-Compiler.
+      <code>./start.sh</code> sagt, wie man Fehlendes installiert.</li>
+    <li>Gelaufen ist es unter Windows 11 und Linux Mint. macOS ist bisher ungetestet.</li>
+  </ul>
+
+  <h2>Was du bekommst</h2>
+  <div class="figs">
+    <div>
+      <figure>
+        <img loading="lazy" src="syntax.de.png" width="576" height="949"
+             alt="Der Editor mit einem Programm. In der letzten Zeile steht PRNT statt PRINT, sie ist markiert; darunter die Meldung: Nicht übernommen. Hier muss ein Befehl stehen.">
+        <figcaption><b>Ein Editor, der prüft wie der 48K.</b> Eine Zeile mit Fehler wird nicht
+          übernommen, und die Meldung sagt, was dort stehen muss. Schlüsselwörter kommen beim Tippen
+          als Vorschläge.</figcaption>
+      </figure>
+      <figure>
+        <img loading="lazy" src="border.png" width="640" height="480"
+             alt="Ein Spectrum-Bild mit dem Text Z80 ASSEMBLER RUNNING und Farbstreifen im Rahmen.">
+        <figcaption><b>Assembler geht genauso.</b> Aus einer Textdatei wird mit einem Befehl eine
+          Kassette; das hier ist das Beispiel <code>border</code>.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <img loading="lazy" src="keyboard.de.png" width="640" height="1327"
+           alt="Der Emulator, darunter die Tastatur des 48K mit allen Beschriftungen und dem Weg in die Modi K, L, C, E und G.">
+      <figcaption><b>Die Tastatur des 48K mit jeder Beschriftung.</b> Sie klappt unter dem Bild auf
+        und zeigt den Weg in jeden Modus, für alle, die direkt im Emulator tippen.</figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    <p>Quelltext, die ganze Beschreibung und der Ort für Fragen:
+      <a href="https://github.com/rh-ut/zxlab">github.com/rh-ut/zxlab</a>.
+      zxlab ist freie Software unter der GPL, Version 3 oder später.</p>
+    <p>Der Emulator ist JSSpeccy 3 von Matt Westcott, der Assembler ist sjasmplus. Beide sind nicht im
+      Download enthalten; der erste Start holt sie von ihren Autoren.</p>
+    <p>ZX Spectrum und Sinclair sind Marken ihrer jeweiligen Inhaber. zxlab ist ein Hobbyprojekt und
+      steht mit ihnen in keiner Verbindung.</p>
+  </footer>
+</main>
+</body>
+</html>

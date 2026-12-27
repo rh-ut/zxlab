@@ -4,6 +4,10 @@ Write **Sinclair BASIC** and **Z80 assembler** for the ZX Spectrum 48K and watch
 in the browser. The editor behaves like the real machine: a line is only accepted when you
 press ENTER, and only if the Spectrum's own ROM would accept it.
 
+**[Download zxlab (ZIP)](https://github.com/rh-ut/zxlab/archive/refs/heads/main.zip)**, unpack it,
+then double-click `start.cmd` (Windows) or run `./start.sh` (Linux, macOS). More under
+[Quick start](#quick-start).
+
 ![The zxlab page: emulator on the left, program list and BASIC editor on the right](docs/zxlab.png)
 
 *Deutsche Fassung: [README.de.md](README.de.md)*
@@ -45,7 +49,7 @@ press ENTER, and only if the Spectrum's own ROM would accept it.
 **Linux and macOS**, the short way: get the files, open a terminal in their folder and run
 **`./start.sh`**:
 
-    git clone <this repository> zxlab
+    git clone https://github.com/rh-ut/zxlab.git
     cd zxlab
     ./start.sh
 

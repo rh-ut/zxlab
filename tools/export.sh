@@ -24,6 +24,7 @@ FILES=(
   tools/patches/zmakebas-zxlab.patch
   tests/oracle.py tests/difftest.py tests/convtest.py tests/zx.py tests/corpus.txt
   web/index.html web/basic.mjs
+  docs/index.html docs/.nojekyll
 )
 
 # Das Ziel behaelt sein .git, alles andere wird neu aufgebaut
